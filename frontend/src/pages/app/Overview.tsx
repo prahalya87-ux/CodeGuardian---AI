@@ -101,12 +101,12 @@ export default function Overview() {
             <EmptyState icon={BarChart3} title={trend.length ? 'One measurement so far' : 'No trend yet'} text="The trend line needs at least two completed scans." />
           ) : (
             <div className="h-60"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend}>
-              <defs><linearGradient id="ovDebt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.45} /><stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} /></linearGradient></defs>
+              <defs><linearGradient id="ovDebt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F28C45" stopOpacity={0.45} /><stop offset="100%" stopColor="#F28C45" stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
               <XAxis dataKey="label" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
               <YAxis stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={36} />
               <Tooltip contentStyle={tooltipStyle} />
-              <Area type="monotone" dataKey="debt" name="Debt" stroke="#8B5CF6" strokeWidth={2} fill="url(#ovDebt)" />
+              <Area type="monotone" dataKey="debt" name="Debt" stroke="#F28C45" strokeWidth={2} fill="url(#ovDebt)" />
             </AreaChart></ResponsiveContainer></div>
           )}
         </Card>

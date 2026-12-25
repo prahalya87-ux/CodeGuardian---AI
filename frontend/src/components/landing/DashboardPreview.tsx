@@ -7,7 +7,7 @@ const debt = [
 ]
 const dist = [
   { n: 'Critical', v: 4, c: '#EF4444' }, { n: 'High', v: 9, c: '#F59E0B' },
-  { n: 'Medium', v: 14, c: '#22D3EE' }, { n: 'Low', v: 7, c: '#8B5CF6' },
+  { n: 'Medium', v: 14, c: '#F59E0B' }, { n: 'Low', v: 7, c: '#22C55E' },
 ]
 
 export default function DashboardPreview() {
@@ -34,12 +34,12 @@ export default function DashboardPreview() {
                 <AreaChart data={debt}>
                   <defs>
                     <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.5} /><stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#F28C45" stopOpacity={0.5} /><stop offset="100%" stopColor="#F28C45" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="m" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ background: '#161F30', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
-                  <Area type="monotone" dataKey="v" name="Debt" stroke="#8B5CF6" strokeWidth={2} fill="url(#dg)" />
+                  <Tooltip contentStyle={{ background: '#242D26', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
+                  <Area type="monotone" dataKey="v" name="Debt" stroke="#F28C45" strokeWidth={2} fill="url(#dg)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -52,7 +52,7 @@ export default function DashboardPreview() {
                   <Pie data={dist} dataKey="v" nameKey="n" innerRadius={48} outerRadius={70} paddingAngle={3} stroke="none">
                     {dist.map((d) => <Cell key={d.n} fill={d.c} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ background: '#161F30', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
+                  <Tooltip contentStyle={{ background: '#242D26', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>

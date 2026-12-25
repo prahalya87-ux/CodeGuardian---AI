@@ -7,7 +7,7 @@
   body {
     @apply bg-bg text-ink font-sans antialiased;
   }
-  ::selection { background: rgba(139, 92, 246, 0.4); }
+  ::selection { background: rgba(242, 140, 69, 0.4); }
 }
 
 @layer components {
@@ -38,6 +38,12 @@
       linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
+  }
+  .modal-content {
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

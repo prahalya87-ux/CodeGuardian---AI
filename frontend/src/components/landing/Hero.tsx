@@ -14,7 +14,7 @@ const findings = [
 const sevColor: Record<string, string> = {
   critical: 'text-crit bg-crit/10 border-crit/30',
   high: 'text-warn bg-warn/10 border-warn/30',
-  medium: 'text-cyan bg-cyan/10 border-cyan/30',
+  medium: 'text-warn bg-warn/10 border-warn/30',
 }
 const trend = [38, 44, 41, 52, 58, 49, 36, 27].map((v, i) => ({ i, v }))
 
@@ -98,11 +98,11 @@ function HeroPreview() {
               <AreaChart data={trend}>
                 <defs>
                   <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#F28C45" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="#F28C45" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="v" stroke="#8B5CF6" strokeWidth={2} fill="url(#hg)" />
+                <Area type="monotone" dataKey="v" stroke="#F28C45" strokeWidth={2} fill="url(#hg)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

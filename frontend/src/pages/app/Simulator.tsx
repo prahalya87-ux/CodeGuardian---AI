@@ -124,8 +124,8 @@ export default function Simulator() {
               <div className="h-56"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={burn}>
                 <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} /><XAxis dataKey="week" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={40} domain={[0, 'auto']} /><Tooltip contentStyle={tooltipStyle} /><Legend wrapperStyle={{ fontSize: 11 }} />
-                <Area dataKey="simulated" name="Simulated debt" stroke="#22D3EE" strokeDasharray="6 4" strokeWidth={2} fill="#22D3EE" fillOpacity={0.12} />
-                <Line dataKey="baseline" name="No action (measured today)" stroke="#8B5CF6" strokeWidth={2} dot={false} />
+                <Area dataKey="simulated" name="Simulated debt" stroke="#6DD7B0" strokeDasharray="6 4" strokeWidth={2} fill="#6DD7B0" fillOpacity={0.12} />
+                <Line dataKey="baseline" name="No action (measured today)" stroke="#F28C45" strokeWidth={2} dot={false} />
               </ComposedChart></ResponsiveContainer></div></div>
           </div>
 

@@ -46,7 +46,7 @@ def create_app():
 
     @app.errorhandler(413)
     def too_large(_):
-        return jsonify(error="Upload too large (max 50 MB)"), 413
+        return jsonify(error=f"Upload too large (max {app.config['MAX_UPLOAD_MB']} MB)"), 413
 
     @app.errorhandler(404)
     def not_found(_):

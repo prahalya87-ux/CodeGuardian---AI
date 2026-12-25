@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import tempfile
 import zipfile
 
@@ -7,6 +8,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.utils import secure_filename
 
 from ..db import execute, query
+from ..services.scanner.extract import SKIP_DIRS
 from ..services.scanner.engine import start_scan
 from ..utils.access import require_project
 from ..utils.audit import audit
@@ -59,6 +61,76 @@ def upload_scan(pid):
     audit(g.user["id"], "scan.start", pid, {"scan_id": sid, "source": "zip", "file": label})
     start_scan(current_app._get_current_object(), sid, pid, g.user["id"], "zip", zip_path=tmp)
     return jsonify(scan=_shape(query(f"SELECT {SCAN_COLS} FROM scans s WHERE s.id=%s", (sid,), one=True))), 202
+
+
+@bp.post("/projects/<int:pid>/scans/folder")
+@login_required
+def folder_scan(pid):
+    require_project(pid, g.user["id"], "developer")
+    _ensure_idle(pid)
+
+    files = request.files.getlist("files")
+    try:
+        paths = json.loads(request.form.get("paths", ""))
+    except ValueError:
+        raise ApiError("Folder upload paths are missing or invalid.")
+    if not isinstance(paths, list) or len(paths) != len(files) or not files:
+        raise ApiError("Choose a folder containing files.")
+
+    ignored = {name.lower() for name in SKIP_DIRS}
+    entries = []
+    seen = set()
+    for file, path in zip(files, paths):
+        if not isinstance(path, str):
+            raise ApiError("Folder upload contains an invalid file path.")
+        name = path.replace("\\", "/")
+        parts = name.split("/")
+        if (not name or "\x00" in name or name.startswith("/") or re.match(r"^[A-Za-z]:", name)
+                or any(part in ("", ".", "..") for part in parts)):
+            raise ApiError("Folder upload contains an unsafe file path.")
+        if any(part.lower() in ignored for part in parts):
+            continue
+        key = name.casefold()
+        if key in seen:
+            raise ApiError("Folder upload contains duplicate file paths.")
+        seen.add(key)
+        entries.append((file, name))
+
+    if not entries:
+        raise ApiError("The selected folder has no files that can be scanned.")
+    if len(entries) > current_app.config["MAX_ZIP_FILES"]:
+        raise ApiError(f"Folder contains too many files (limit {current_app.config['MAX_ZIP_FILES']}).")
+
+    fd, tmp = tempfile.mkstemp(prefix="cg_folder_", suffix=".zip")
+    os.close(fd)
+    queued = False
+    try:
+        total = 0
+        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for file, name in entries:
+                info = zipfile.ZipInfo(name)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                with archive.open(info, "w") as member:
+                    while True:
+                        chunk = file.stream.read(65536)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > current_app.config["MAX_ZIP_UNCOMPRESSED_BYTES"]:
+                            limit = current_app.config["MAX_ZIP_UNCOMPRESSED_BYTES"] // (1024 * 1024)
+                            raise ApiError(f"Folder expands to more than {limit} MB.")
+                        member.write(chunk)
+
+        root = entries[0][1].split("/", 1)[0]
+        label = f"Folder: {secure_filename(root) or 'source'}"[:255]
+        sid = _new_scan(pid, g.user["id"], "zip", label)
+        audit(g.user["id"], "scan.start", pid, {"scan_id": sid, "source": "folder", "folder": label})
+        start_scan(current_app._get_current_object(), sid, pid, g.user["id"], "zip", zip_path=tmp)
+        queued = True
+        return jsonify(scan=_shape(query(f"SELECT {SCAN_COLS} FROM scans s WHERE s.id=%s", (sid,), one=True))), 202
+    finally:
+        if not queued and os.path.exists(tmp):
+            os.remove(tmp)
 
 
 @bp.post("/projects/<int:pid>/scans/github")

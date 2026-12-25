@@ -114,7 +114,7 @@ export default function SecurityMemory() {
                       <div className="min-w-0 pr-3"><div className="truncate text-xs">{row.title}</div><div className="truncate font-mono text-[10px] text-slate-500">{row.pattern}</div></div>
                       {row.counts.map((c, i) => (
                         <div key={i} title={`${c} finding(s) in scan #${m.scans[i].id}`} className="grid h-8 place-items-center rounded font-mono text-[10px]"
-                          style={{ background: c ? `rgba(139,92,246,${Math.min(0.2 + c * 0.25, 0.9)})` : 'rgba(148,163,184,0.07)' }}>{c || ''}</div>
+                          style={{ background: c ? `rgba(242,140,69,${Math.min(0.2 + c * 0.25, 0.9)})` : 'rgba(148,163,184,0.07)' }}>{c || ''}</div>
                       ))}
                     </div>
                   ))}

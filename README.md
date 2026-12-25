@@ -48,8 +48,11 @@ Creates a project clearly labelled "demo data" with 7 synthetic scans so debt tr
 Security Memory and the gate have history. No scanner is claimed to have run for these scans.
 
 ## Demo script
-Upload a ZIP -> scan -> Vulnerabilities (open one, Explain with AI) -> Security Debt -> create a task ->
+Select a source folder, upload a ZIP, or add a public GitHub URL to a project and scan it -> Vulnerabilities (open one, Explain with AI) -> Security Debt -> create a task ->
 move to In Progress -> submit the fix ZIP in Fix Verification -> Production Gate -> Reports (PDF/CSV).
+
+ZIP and folder uploads are limited to 300 MB, with extracted source limited to 300 MB / 20,000 files by default.
+These limits can be adjusted with `MAX_UPLOAD_MB`, `MAX_ZIP_UNCOMPRESSED_MB` and `MAX_ZIP_FILES` in `backend/.env`.
 
 ## Security notes
 Uploaded code is only read by scanners, never executed. Archives are checked for path traversal, symlinks and

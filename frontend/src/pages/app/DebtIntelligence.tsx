@@ -97,15 +97,15 @@ export default function DebtIntelligence() {
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={chart}>
-                    <defs><linearGradient id="debtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.4} /><stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} /></linearGradient></defs>
+                    <defs><linearGradient id="debtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F28C45" stopOpacity={0.4} /><stop offset="100%" stopColor="#F28C45" stopOpacity={0} /></linearGradient></defs>
                     <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
                     <XAxis dataKey="name" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={40} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Area type="monotone" dataKey="range" name="Estimate range" stroke="none" fill="#22D3EE" fillOpacity={0.12} />
-                    <Line type="monotone" dataKey="debt" name="Measured debt" stroke="#8B5CF6" strokeWidth={2.5} dot={{ r: 3, fill: '#8B5CF6' }} connectNulls={false} />
-                    <Line type="monotone" dataKey="projected" name="Estimated (not measured)" stroke="#22D3EE" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3, fill: '#22D3EE' }} />
+                    <Area type="monotone" dataKey="range" name="Estimate range" stroke="none" fill="#6DD7B0" fillOpacity={0.12} />
+                    <Line type="monotone" dataKey="debt" name="Measured debt" stroke="#F28C45" strokeWidth={2.5} dot={{ r: 3, fill: '#F28C45' }} connectNulls={false} />
+                    <Line type="monotone" dataKey="projected" name="Estimated (not measured)" stroke="#6DD7B0" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3, fill: '#6DD7B0' }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>

@@ -68,9 +68,9 @@ export default function Reports() {
             <div className="card p-5"><h2 className="mb-2 text-sm text-mute">Security debt trend</h2>
               {r.debt_history.length < 2 ? <p className="text-sm text-mute">At least two completed scans are needed for a trend.</p> : (
                 <div className="h-40"><ResponsiveContainer width="100%" height="100%"><AreaChart data={r.debt_history.map((h) => ({ n: `#${h.scan_id}`, debt: h.debt }))}>
-                  <defs><linearGradient id="rp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.4} /><stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} /></linearGradient></defs>
+                  <defs><linearGradient id="rp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F28C45" stopOpacity={0.4} /><stop offset="100%" stopColor="#F28C45" stopOpacity={0} /></linearGradient></defs>
                   <XAxis dataKey="n" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} /><YAxis stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={34} /><Tooltip contentStyle={tooltipStyle} />
-                  <Area dataKey="debt" stroke="#8B5CF6" strokeWidth={2} fill="url(#rp)" /></AreaChart></ResponsiveContainer></div>)}</div>
+                  <Area dataKey="debt" stroke="#F28C45" strokeWidth={2} fill="url(#rp)" /></AreaChart></ResponsiveContainer></div>)}</div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

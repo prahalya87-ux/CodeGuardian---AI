@@ -20,7 +20,7 @@ export default function Docs() {
           <H id="quick-start">Quick start</H>
           <ol className="list-decimal space-y-2 pl-5">
             <li>Create an account and a project. Add a GitHub URL if you want repository scans.</li>
-            <li>Open the project, then upload a ZIP of your source (or scan the repository).</li>
+            <li>Open the project, then select a source folder, upload a ZIP, or scan its linked public GitHub repository.</li>
             <li>Review findings under <b>Vulnerabilities</b>. Open one for the scanner details and an optional AI explanation.</li>
             <li>Create a remediation task, assign it, and move it to <b>In Progress</b>.</li>
             <li>Submit the fix under <b>Fix Verification</b>. It becomes <i>Verified</i> only if the re-scan confirms it.</li>
@@ -29,7 +29,7 @@ export default function Docs() {
           <p className="mt-3">For a demo with history, run <span className="font-mono text-ink">python seed_demo.py you@email.com</span> in <span className="font-mono">backend/</span>. It creates a project clearly labelled as synthetic demo data.</p>
 
           <H id="scanning">Scanning</H>
-          <p>Four tools run on the extracted source: <b>Semgrep</b> (static analysis), <b>Bandit</b> (Python), <b>Gitleaks</b> (secrets, redacted) and <b>OSV Scanner</b> (dependencies). Each tool is reported as Executed, Skipped, Not installed or Failed. A scan where some tools did not run is <i>partial</i>; a scan where none ran is <i>failed</i>. Uploaded code is only read by the analysers and is never executed.</p>
+          <p>Choose a ZIP or select a source folder in the project scanner, or link a public GitHub URL in project settings and scan its latest default branch. Four tools can run on the source: <b>Semgrep</b> (static analysis), <b>Bandit</b> (Python), <b>Gitleaks</b> (secrets, redacted) and <b>OSV Scanner</b> (dependencies). Each tool is reported as Executed, Skipped, Not installed or Failed. A scan where some tools did not run is <i>partial</i>; a scan where none ran is <i>failed</i>. Uploaded code is only read by the analysers and is never executed.</p>
           <p className="mt-3">Findings are normalised to critical, high, medium or low, de-duplicated, and fingerprinted by rule, file and flagged code so they are tracked across scans. Scan score = 100 − (12·critical + 7·high + 3·medium + 1·low), minimum 0.</p>
 
           <H id="debt">Security debt</H>
@@ -53,6 +53,8 @@ SLA         critical 7d | high 30d | medium 90d | low 180d`}</Code>
           <Code>{`POST /api/auth/register | /login          account and session
 GET  /api/projects                        your projects (membership enforced)
 POST /api/projects/:id/scans              multipart ZIP upload
+POST /api/projects/:id/scans/folder       multipart folder upload
+POST /api/projects/:id/scans/github       scan linked public GitHub repository
 GET  /api/scans/:id                       progress, tool states, findings
 GET  /api/projects/:id/debt               debt, history, estimate
 POST /api/tasks/:id/verify                submit a fix for re-scan
@@ -63,7 +65,7 @@ CI (token):  POST /api/gate/scan   GET /api/gate/scan/:id   POST /api/gate/evalu
 
           <H id="limits">Limits</H>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>Uploads up to 50 MB; archives expand to at most 200 MB / 20,000 files (configurable).</li>
+            <li>ZIP and folder uploads up to 300 MB; archives/folders expand to at most 300 MB / 20,000 files (configurable).</li>
             <li>Public GitHub repositories only. Private repositories are not supported.</li>
             <li>Results are only as complete as the scanners installed; no scanner finds every vulnerability.</li>
             <li>A passing gate means the configured policies passed, not that the software is secure.</li>

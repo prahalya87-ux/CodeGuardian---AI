@@ -1,4 +1,4 @@
-import { DragEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, DragEvent, InputHTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertCircle, GitBranch, History, Loader2, UploadCloud } from 'lucide-react'
@@ -9,6 +9,9 @@ import Skeleton from '../ui/Skeleton'
 import { ScanBadge } from '../../pages/app/Projects'
 
 const active = (s: Scan) => s.status === 'queued' || s.status === 'running'
+const MAX_UPLOAD_BYTES = 300 * 1024 * 1024
+const IGNORED_FOLDER_NAMES = new Set(['.git', 'node_modules', 'venv', '.venv', '__pycache__', '.tox', '.mypy_cache', 'site-packages'])
+const folderInputAttributes = { webkitdirectory: '' } as InputHTMLAttributes<HTMLInputElement> & { webkitdirectory: string }
 
 export default function ScanPanel({ project, onFinished }: { project: Project; onFinished: () => void }) {
   const [scans, setScans] = useState<Scan[] | null>(null)
@@ -16,6 +19,7 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
   const [error, setError] = useState('')
   const [drag, setDrag] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const folderInput = useRef<HTMLInputElement>(null)
   const wasActive = useRef(false)
   const canScan = project.my_role !== 'viewer'
 
@@ -36,15 +40,10 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
     return () => clearInterval(t)
   }, [scans, load])
 
-  async function uploadZip(file: File) {
-    setError('')
-    if (!file.name.toLowerCase().endsWith('.zip')) return setError('Only .zip archives are supported.')
-    if (file.size > 50 * 1024 * 1024) return setError('The archive is larger than the 50 MB limit.')
+  async function sendUpload(form: FormData, endpoint = '') {
     setBusy(true)
     try {
-      const form = new FormData()
-      form.append('file', file)
-      await apiUpload(`/api/projects/${project.id}/scans`, form)
+      await apiUpload(`/api/projects/${project.id}/scans${endpoint}`, form)
       wasActive.current = true
       await load()
     } catch (e) {
@@ -52,6 +51,29 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
     } finally {
       setBusy(false)
     }
+  }
+
+  async function uploadZip(file: File) {
+    setError('')
+    if (!file.name.toLowerCase().endsWith('.zip')) return setError('Only .zip archives are supported.')
+    if (file.size > MAX_UPLOAD_BYTES) return setError('The archive is larger than the 300 MB upload limit.')
+    const form = new FormData()
+    form.append('file', file)
+    await sendUpload(form)
+  }
+
+  async function uploadFolder(files: File[]) {
+    setError('')
+    const selected = files.filter((file) => !file.webkitRelativePath.split('/').some((part) => IGNORED_FOLDER_NAMES.has(part.toLowerCase())))
+    if (!selected.length) return setError('The selected folder has no files that can be scanned.')
+    if (selected.some((file) => !file.webkitRelativePath)) return setError('Choose a folder so its file paths are preserved.')
+    if (selected.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_BYTES)
+      return setError('The selected folder is larger than the 300 MB upload limit.')
+
+    const form = new FormData()
+    form.append('paths', JSON.stringify(selected.map((file) => file.webkitRelativePath)))
+    selected.forEach((file) => form.append('files', file, file.name))
+    await sendUpload(form, '/folder')
   }
 
   async function scanGithub() {
@@ -91,9 +113,22 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
               onClick={() => !busy && !running && input.current?.click()}
               className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center transition ${drag ? 'border-violet bg-violet/10' : 'border-line hover:border-violet/50'} ${busy || running ? 'pointer-events-none opacity-60' : ''}`}>
               <UploadCloud className="mb-2 text-violet-soft" />
-              <div className="text-sm">Drop a <span className="font-mono">.zip</span> of your source code, or click to browse</div>
-              <div className="mt-1 text-xs text-mute">Python, JavaScript, TypeScript, Java · max 50 MB</div>
-              <input ref={input} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadZip(f); e.target.value = '' }} />
+              <div className="text-sm">Drop a <span className="font-mono">.zip</span> here, or choose a ZIP or source folder</div>
+              <div className="mt-1 text-xs text-mute">Python, JavaScript, TypeScript, Java · uploads up to 300 MB</div>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn-ghost" disabled={busy || !!running}
+                  onClick={(e) => { e.stopPropagation(); input.current?.click() }}>Choose ZIP</button>
+                <button type="button" className="btn-primary" disabled={busy || !!running}
+                  onClick={(e) => { e.stopPropagation(); folderInput.current?.click() }}>Select folder</button>
+              </div>
+              <input ref={input} type="file" accept=".zip" hidden onClick={(e) => e.stopPropagation()}
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadZip(f); e.target.value = '' }} />
+              <input ref={folderInput} {...folderInputAttributes} type="file" multiple hidden onClick={(e) => e.stopPropagation()}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  const files = e.currentTarget.files ? Array.from(e.currentTarget.files) : []
+                  e.currentTarget.value = ''
+                  if (files.length) uploadFolder(files)
+                }} />
             </div>
             <div className="flex flex-col justify-center rounded-lg border border-line p-4">
               <div className="flex items-center gap-2 text-sm"><GitBranch size={15} className="text-cyan" /> GitHub repository</div>
@@ -101,7 +136,7 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
               <button className="btn-ghost mt-3" disabled={!project.repo_url || busy || !!running} onClick={scanGithub}>
                 {busy ? <Loader2 size={15} className="animate-spin" /> : <GitBranch size={15} />} Scan repository
               </button>
-              <p className="mt-2 text-[11px] text-slate-500">Public repositories only (latest default branch).</p>
+              <p className="mt-2 text-[11px] text-slate-500">{project.repo_url ? 'Public repositories only (latest default branch).' : 'Add a public GitHub URL with Edit project to enable repository scans.'}</p>
             </div>
           </div>
         </div>
@@ -116,8 +151,8 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
                 <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
                 <XAxis dataKey="name" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis domain={[0, 100]} stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={30} />
-                <Tooltip contentStyle={{ background: '#161F30', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
-                <Line type="monotone" dataKey="score" stroke="#22D3EE" strokeWidth={2} dot={{ r: 3, fill: '#22D3EE' }} />
+                <Tooltip contentStyle={{ background: '#242D26', border: '1px solid rgba(148,163,184,.2)', borderRadius: 8, fontSize: 12 }} />
+                <Line type="monotone" dataKey="score" stroke="#6DD7B0" strokeWidth={2} dot={{ r: 3, fill: '#6DD7B0' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
