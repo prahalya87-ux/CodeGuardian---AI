@@ -1,0 +1,10 @@
+Flask==3.0.3
+flask-cors==4.0.1
+PyMySQL==1.1.1
+PyJWT==2.9.0
+bcrypt==4.2.0
+python-dotenv==1.0.1
+bandit==1.7.10
+anthropic>=0.40.0
+reportlab>=4.0
+# Semgrep: install separately on macOS / Linux / WSL:  pip install semgrep
