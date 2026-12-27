@@ -16,9 +16,10 @@ export function ScanBadge({ status }: { status: string | null }) {
     failed: 'text-crit border-crit/30 bg-crit/10',
     partial: 'text-warn border-warn/30 bg-warn/10',
   }
+  const label = status === 'partial' ? 'limited coverage' : status
   return (
     <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${status ? map[status] : 'border-line text-mute'}`}>
-      {status ?? 'No scans yet'}
+      {label ?? 'No scans yet'}
     </span>
   )
 }

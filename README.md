@@ -1,61 +1,171 @@
 # CodeGuardian AI
 
-Predictive security debt intelligence: scan code, explain findings, measure and predict security debt,
-track remediation, verify fixes by re-scan, and gate production deployments.
+CodeGuardian AI is a predictive security-debt platform for reviewing source code, tracking vulnerabilities,
+estimating remediation debt, verifying fixes, and evaluating production gates.
 
-## Requirements
-- Python 3.10+, Node 18+, MySQL 8 (or MariaDB 10.6+)
-- Scanners (each optional, a missing one is reported honestly and the scan becomes "partial"):
-  Bandit (`pip install bandit`, included in requirements), Semgrep (`pip install semgrep`, macOS/Linux/WSL),
-  Gitleaks and OSV Scanner (download the binaries and put them on PATH), Git (for GitHub scans)
+## Features
+- ZIP archive, local-folder, and public GitHub repository scans
+- Semgrep, Bandit, Gitleaks, OSV Scanner, and dependency-free built-in fallback scanning
+- Vulnerability detail, severity scoring, security score trends, and scanner status
+- Security debt forecasts and remediation history
+- Remediation task board and fix verification by re-scan
+- Production gate rules and PDF/CSV reports
+- Project members and role-based access
+- JWT authentication, audit logs, notifications, and CI token support
 
-## 1. Database
-Run these in MySQL Workbench or the CLI, in order:
-```
-database/schema.sql
-database/migrations/002_scan_engine.sql
-database/migrations/003_remediation.sql
-database/migrations/004_gate_settings.sql
+## Technology stack
+- Frontend: React 18, TypeScript, Vite, Tailwind CSS, Recharts
+- Backend: Python 3.10+, Flask, PyMySQL, JWT, bcrypt
+- Database: MySQL 8 or MariaDB 10.6+
+- Optional AI: Anthropic API
+
+## Prerequisites
+- Python 3.10 or newer
+- Node.js 18 or newer with npm
+- MySQL 8 or MariaDB 10.6+
+- Git for public GitHub repository scans
+
+Optional scanner executables:
+- Bandit: included in `backend/requirements.txt`
+- Semgrep: `pip install semgrep`
+- Gitleaks: download from the Gitleaks releases page and add the executable to `PATH`
+- OSV Scanner: download from the OSV-Scanner releases page and add the executable to `PATH`
+
+If external scanners are missing, CodeGuardian runs a built-in source scan instead of reporting a false "no scan".
+Scans are marked partial when optional scanners are missing or fail; scanner execution details identify which
+tools ran. The security score is `100 / (1 + weighted findings / 100)`, where critical/high/medium/low findings
+have weights 12/7/3/1. It reflects collected findings, not a guarantee that the source is secure. Apply
+`006_weighted_risk_scores.sql` to recalculate scores already stored in the database using this formula.
+
+## Windows setup
+
+### 1. Install and initialise MySQL
+Create the schema and migrations in this order, using MySQL Workbench or a MySQL client:
+
+```sql
+SOURCE C:/.../database/schema.sql;
+SOURCE C:/.../database/migrations/002_scan_engine.sql;
+SOURCE C:/.../database/migrations/003_remediation.sql;
+SOURCE C:/.../database/migrations/004_gate_settings.sql;
+SOURCE C:/.../database/migrations/005_normalized_scan_scores.sql;
+SOURCE C:/.../database/migrations/006_weighted_risk_scores.sql;
 ```
 
-## 2. Backend
-```
+Replace `C:/...` with the absolute path to this repository.
+
+### 2. Configure the backend
+```powershell
 cd backend
-python -m venv venv
-venv\Scripts\activate          # Windows   (macOS/Linux: source venv/bin/activate)
-pip install -r requirements.txt
-copy .env.example .env         # macOS/Linux: cp .env.example .env
-```
-Edit `.env`: set `SECRET_KEY` (long random string) and your MySQL password. Optionally set
-`ANTHROPIC_API_KEY` for AI explanations (without it the app shows scanner information only).
-```
-python run.py                  # http://127.0.0.1:5000/api/health
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-## 3. Frontend
+Edit `backend/.env` and set at least:
+- `SECRET_KEY`: a long random secret
+- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- `CORS_ORIGINS`: normally `http://localhost:5173`
+
+Optional settings:
+- `ANTHROPIC_API_KEY`: enables AI explanations
+- `ANTHROPIC_MODEL`: AI model name
+- `SEMGREP_CONFIG`: defaults to `auto`
+- `SCAN_TOOL_TIMEOUT_SECONDS`: defaults to `240`
+- `MAX_UPLOAD_MB`: defaults to `300`
+- `MAX_ZIP_UNCOMPRESSED_MB`: defaults to `300`
+- `MAX_ZIP_FILES`: defaults to `20000`
+
+Start the backend:
+```powershell
+python run.py
 ```
+
+The API health endpoint is `http://127.0.0.1:5000/api/health`.
+
+### 3. Start the frontend
+```powershell
 cd frontend
 npm install
-npm run dev                    # http://localhost:5173
+npm run dev
 ```
 
-## 4. Demo data (optional)
-Register in the app first, then, in `backend/` with the venv active:
-```
-python seed_demo.py you@example.com          # add --reset to recreate
-```
-Creates a project clearly labelled "demo data" with 7 synthetic scans so debt trends, predictions,
-Security Memory and the gate have history. No scanner is claimed to have run for these scans.
+Open `http://localhost:5173`. Vite proxies `/api` requests to the Flask backend on port 5000.
 
-## Demo script
-Select a source folder, upload a ZIP, or add a public GitHub URL to a project and scan it -> Vulnerabilities (open one, Explain with AI) -> Security Debt -> create a task ->
-move to In Progress -> submit the fix ZIP in Fix Verification -> Production Gate -> Reports (PDF/CSV).
+## macOS/Linux setup
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+python run.py
+```
 
-ZIP and folder uploads are limited to 300 MB, with extracted source limited to 300 MB / 20,000 files by default.
-These limits can be adjusted with `MAX_UPLOAD_MB`, `MAX_ZIP_UNCOMPRESSED_MB` and `MAX_ZIP_FILES` in `backend/.env`.
+In another terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Running a scan
+1. Register or log in.
+2. Open **Projects** and create or edit a project.
+3. Open the project.
+4. Use **Choose ZIP**, **Select folder**, or **Scan repository**.
+5. The scan appears in history immediately and updates while it runs.
+6. Open a scan to see its status, findings, and which tools executed.
+
+Repository scans require a public `https://github.com/owner/repository` URL.
+
+## Folder and upload limits
+The default ZIP and folder limits are:
+- Upload size: 300 MB
+- Expanded source size: 300 MB
+- Maximum files: 20,000
+- A 16 MB form-memory allowance for folder selection
+
+Node modules, virtual environments, Git metadata, and cache directories are excluded.
+
+## Demo data
+Register in the app, then run:
+```bash
+cd backend
+python seed_demo.py you@example.com
+```
+
+Use `--reset` to recreate the demo project:
+```bash
+python seed_demo.py you@example.com --reset
+```
+
+The demo project is labelled as synthetic and is intended for testing dashboards, debt history,
+Security Memory, and the production gate.
+
+## API overview
+- `GET /api/health` — service health
+- `POST /api/projects/<id>/scans` — upload a ZIP
+- `POST /api/projects/<id>/scans/folder` — upload selected folder files
+- `POST /api/projects/<id>/scans/github` — scan a public GitHub repository
+- `GET /api/projects/<id>/scans` — project scan history
+- `GET /api/scans/<id>` — scan details, tool status, and findings
+
+All project and scan routes require authentication and project membership.
+
+## Troubleshooting
+- **Cannot reach the server**: confirm Flask is running on port 5000 and Vite on port 5173.
+- **Database connection failure**: verify MySQL is running and `DB_*` values in `backend/.env`.
+- **Scan stays queued**: restart the backend; queued/running scans are recovered as failed on startup.
+- **Repository scan fails**: use a public HTTPS GitHub URL and confirm Git is installed.
+- **External scanner missing**: the built-in fallback still performs a source scan; optional tool results show
+  `missing` or `partial` status in the scan detail.
+- **Upload rejected**: ZIP must be valid and within the configured size/file limits.
 
 ## Security notes
-Uploaded code is only read by scanners, never executed. Archives are checked for path traversal, symlinks and
-size. Scanners run with a minimal environment (no server secrets). Passwords use bcrypt, sessions use JWT,
-CI tokens are stored as SHA-256 hashes, CSV exports neutralise formula injection. For stronger isolation, run
-scanners inside a container.
+Uploaded code is only read by scanners and is never imported or executed. ZIP paths are checked for
+path traversal, symlinks are skipped, and archive sizes are limited. External scanners receive a
+sanitized environment. Passwords use bcrypt, sessions use JWT, CI tokens are SHA-256 hashed, and CSV
+exports neutralize formula injection. For stronger isolation, run scanner workers inside a container.

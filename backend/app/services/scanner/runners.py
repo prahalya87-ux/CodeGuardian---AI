@@ -78,6 +78,54 @@ def humanize(rule: str) -> str:
     return s[:1].upper() + s[1:] if s else rule
 
 
+# ---------------------------------------------------------------- Built-in fallback
+FALLBACK_RULES = (
+    ("hardcoded_secret", "Hardcoded credential", "CRITICAL", "CWE-798",
+     re.compile(r"""(?ix)\b(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*['"][^'\"]{8,}['"]""")),
+    ("dangerous_eval", "Dangerous dynamic code execution", "HIGH", "CWE-95",
+     re.compile(r"(?ix)\b(?:eval|exec)\s*\(")),
+    ("sql_string_format", "Possible SQL injection", "MEDIUM", "CWE-89",
+     re.compile(r"(?ix)\b(?:execute|query|raw)\s*\(\s*(?:f['\"]|['\"][^'\"]*['\"]\s*\+|[\w.]+\.format\s*\()")),
+    ("javascript_innerhtml", "Unsafe HTML sink", "MEDIUM", "CWE-79",
+     re.compile(r"(?i)\b(?:innerHTML|outerHTML)\s*=")),
+    ("python_debug", "Python debug mode enabled", "LOW", "CWE-489",
+     re.compile(r"(?ix)\bdebug\s*=\s*(?:true|1|['\"]true['\"])" )),
+    ("dangerous_shell", "Potential command injection", "HIGH", "CWE-78",
+     re.compile(r"(?ix)\bos\.system\s*\(|\bsubprocess\.(?:call|run|Popen)\s*\([^)]*\bshell\s*=\s*true")),
+)
+
+
+def run_builtin(src: Path, inv: dict) -> ToolResult:
+    """Dependency-free baseline scanner used when external scanners are missing."""
+    if inv["source_files"] == 0:
+        return ToolResult("semgrep", "skipped", "No supported source files found.")
+
+    findings = []
+    for p in sorted(src.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java"}:
+            continue
+        try:
+            lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        rel = norm_path(str(p.relative_to(src)))
+        for line_no, line in enumerate(lines, 1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith(("#", "//")):
+                continue
+            for rule_id, title, severity, cwe, pattern in FALLBACK_RULES:
+                if not pattern.search(line):
+                    continue
+                sev = severity.lower()
+                snippet, text = read_context(src, rel, line_no)
+                findings.append(Finding("semgrep", f"builtin.{rule_id}", title, sev, rel, line_no, cwe,
+                                        snippet, f"CodeGuardian built-in rule: {title}.",
+                                        anchor=text or f"L{line_no}"))
+    return ToolResult("semgrep", "ok",
+                      f"Built-in fallback scan completed with {len(findings)} finding(s)",
+                      0, "", findings)
+
+
 # ---------------------------------------------------------------- Semgrep
 def run_semgrep(src: Path, cfg: dict, inv: dict) -> ToolResult:
     if inv["source_files"] == 0:

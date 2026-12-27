@@ -26,6 +26,11 @@ function ToolState({ t }: { t: ToolResult }) {
   return <span className={`flex items-center gap-1.5 text-xs ${map.cls}`}><map.icon size={14} />{map.text}</span>
 }
 
+function toolName(t: ToolResult) {
+  if (t.message?.startsWith('Built-in fallback scan')) return 'CodeGuardian built-in'
+  return toolMeta[t.tool]?.label || t.tool
+}
+
 const sevs: Severity[] = ['critical', 'high', 'medium', 'low']
 
 export default function ScanDetail() {
@@ -61,6 +66,11 @@ export default function ScanDetail() {
 
   const running = scan.status === 'queued' || scan.status === 'running'
   const counts = scan.severity_counts
+  const weightedRisk = counts
+    ? 12 * counts.critical + 7 * counts.high + 3 * counts.medium + counts.low
+    : null
+  const executedTools = tools.filter((t) => t.state === 'ok').map(toolName)
+  const unavailableTools = tools.filter((t) => t.state === 'missing' || t.state === 'error').map(toolName)
 
   return (
     <div>
@@ -93,19 +103,27 @@ export default function ScanDetail() {
       )}
       {scan.status === 'partial' && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm text-warn">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0" /><div><div className="font-medium">Partial scan</div><div className="mt-1 text-warn/80">Some scanners did not run (see below), so this score only reflects the tools that did.</div></div>
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" /><div><div className="font-medium">Scan finished with limited scanner coverage</div>
+            <div className="mt-1 text-warn/80">
+              Score includes findings from {executedTools.length ? executedTools.join(', ') : 'the scanners that executed'}.
+              {unavailableTools.length > 0 && ` ${unavailableTools.join(', ')} did not run, so their findings are not counted.`}
+              {' '}Missing scanner results can make this score higher than a fully covered scan.
+            </div>
+          </div>
         </div>
       )}
 
       {!running && scan.status !== 'failed' && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { l: 'Security score', v: scan.security_score ?? '—' },
+            { l: 'Security score', v: scan.security_score ?? '—', detail: weightedRisk === null ? undefined : `${weightedRisk} weighted risk points from ${scan.total_findings} findings` },
             { l: 'Findings', v: scan.total_findings },
             { l: 'Source files scanned', v: scan.files_scanned },
             { l: 'Duration', v: scan.duration_seconds !== null ? `${scan.duration_seconds}s` : '—' },
           ].map((s) => (
-            <div key={s.l} className="card p-5"><div className="text-sm text-mute">{s.l}</div><div className="mt-2 font-display text-3xl font-semibold tabular-nums">{s.v}</div></div>
+            <div key={s.l} className="card p-5"><div className="text-sm text-mute">{s.l}</div><div className="mt-2 font-display text-3xl font-semibold tabular-nums">{s.v}</div>
+              {'detail' in s && s.detail && <div className="mt-1 text-xs text-mute">{s.detail}</div>}
+            </div>
           ))}
         </div>
       )}
@@ -115,7 +133,7 @@ export default function ScanDetail() {
           <div className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Scanner execution</div>
           {tools.map((t) => (
             <div key={t.tool} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line/60 px-5 py-3 last:border-0">
-              <div className="w-36"><div className="font-mono text-sm">{toolMeta[t.tool]?.label || t.tool}</div><div className="text-xs text-mute">{toolMeta[t.tool]?.purpose}</div></div>
+              <div className="w-36"><div className="font-mono text-sm">{toolName(t)}</div><div className="text-xs text-mute">{t.message?.startsWith('Built-in fallback scan') ? 'Baseline static analysis' : toolMeta[t.tool]?.purpose}</div></div>
               <div className="w-32"><ToolState t={t} /></div>
               <div className="min-w-0 flex-1 text-xs text-mute">{t.message}</div>
               {t.state === 'ok' && <div className="font-mono text-xs">{t.finding_count} raw</div>}
@@ -168,7 +186,11 @@ export default function ScanDetail() {
               </tbody>
             </table>
           )}
-          <div className="border-t border-line px-5 py-3 text-xs text-slate-500">Score = 100 − (12 × critical + 7 × high + 3 × medium + 1 × low), minimum 0. Scanner output is the source of truth.</div>
+          <div className="border-t border-line px-5 py-3 text-xs text-slate-500">
+            Higher is better. This is a relative risk score, not a “percent secure” rating: 100 ÷ (1 + weighted findings ÷ 100).
+            Critical/high/medium/low findings weigh 12/7/3/1. Only findings from scanners marked Executed above count toward the score.
+            {weightedRisk !== null && ` This scan: 12×${counts?.critical ?? 0} + 7×${counts?.high ?? 0} + 3×${counts?.medium ?? 0} + ${counts?.low ?? 0} = ${weightedRisk}; 100 ÷ (1 + ${weightedRisk} ÷ 100) = ${scan.security_score}.`}
+          </div>
         </div>
       )}
     </div>

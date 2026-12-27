@@ -10,15 +10,16 @@ from ...db import execute, query
 from .extract import ScanError, inventory, prune, safe_extract
 from .models import ToolResult
 from .normalize import dedupe
-from .runners import clean_env, run_bandit, run_gitleaks, run_osv, run_semgrep
+from .runners import clean_env, run_bandit, run_builtin, run_gitleaks, run_osv, run_semgrep
 
 SEV_WEIGHT = {"critical": 12, "high": 7, "medium": 3, "low": 1}
 CFG_KEYS = ("SEMGREP_CONFIG", "SCAN_TOOL_TIMEOUT", "MAX_ZIP_UNCOMPRESSED_BYTES", "MAX_ZIP_FILES")
 
 
 def score_from_counts(counts: dict) -> int:
-    """Transparent scan score: 100 minus weighted findings (critical 12, high 7, medium 3, low 1), floor 0."""
-    return max(0, 100 - sum(SEV_WEIGHT[k] * counts.get(k, 0) for k in SEV_WEIGHT))
+    """Map weighted findings (critical 12, high 7, medium 3, low 1) to a 0-100 risk score."""
+    risk = sum(SEV_WEIGHT[k] * counts.get(k, 0) for k in SEV_WEIGHT)
+    return round(100 / (1 + risk / 100))
 
 
 def _update(scan_id, **fields):
@@ -122,7 +123,8 @@ def _execute(cfg, scan_id, project_id, user_id, kind, zip_path, repo_url, workdi
 
     results: list[ToolResult] = []
     plan = [
-        (15, "Running Semgrep (static analysis)", lambda: run_semgrep(src, cfg, inv)),
+        (15, "Running Semgrep / built-in static analysis", lambda: run_semgrep(src, cfg, inv) if shutil.which("semgrep")
+         else run_builtin(src, inv)),
         (40, "Running Bandit (Python security)", lambda: run_bandit(src, cfg, inv)),
         (60, "Running Gitleaks (secret detection)", lambda: run_gitleaks(src, cfg, inv, out)),
         (80, "Running OSV Scanner (dependencies)", lambda: run_osv(src, cfg, inv)),
