@@ -87,7 +87,27 @@ python run.py
 
 The API health endpoint is `http://127.0.0.1:5000/api/health`.
 
-### 3. Start the frontend
+### 3. Install optional scanners (recommended)
+
+- **Semgrep:** `py -m pip install semgrep`
+- **Gitleaks:** download `gitleaks_<version>_windows_x64.zip` from
+  [Gitleaks releases](https://github.com/gitleaks/gitleaks/releases), unzip it, and copy `gitleaks.exe`
+  to a folder in `PATH` (for example, the active Python `Scripts` folder).
+- **OSV Scanner:** download `osv-scanner_<version>_windows_amd64.exe` from
+  [OSV Scanner releases](https://github.com/google/osv-scanner/releases), rename it to `osv-scanner.exe`,
+  and copy it to a folder in `PATH`.
+- Check the installations with:
+
+```powershell
+semgrep --version
+gitleaks version
+osv-scanner --version
+```
+
+After installing a tool, restart the backend, then open **Integrations > Security scanners** to confirm
+the tool shows as available.
+
+### 4. Start the frontend
 ```powershell
 cd frontend
 npm install
@@ -181,8 +201,8 @@ All project and scan routes require authentication and project membership.
 - **Database connection failure**: verify MySQL is running and `DB_*` values in `backend/.env`.
 - **Scan stays queued**: restart the backend; queued/running scans are recovered as failed on startup.
 - **Repository scan fails**: use a public HTTPS GitHub URL and confirm Git is installed.
-- **External scanner missing**: the built-in fallback still performs a source scan; optional tool results show
-  `missing` or `partial` status in the scan detail.
+- **External scanner missing**: scans are marked `partial` until missing tools are installed and recognized
+  after a backend restart. The scan detail page lists which tools ran.
 - **Upload rejected**: ZIP must be valid and within the configured size/file limits.
 
 ## Security notes

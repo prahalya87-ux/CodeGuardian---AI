@@ -132,7 +132,7 @@ def run_semgrep(src: Path, cfg: dict, inv: dict) -> ToolResult:
         return ToolResult("semgrep", "skipped", "No Python, JavaScript, TypeScript or Java files found.")
     exe = shutil.which("semgrep")
     if not exe:
-        return ToolResult("semgrep", "missing", "Semgrep is not installed. Install it with `pip install semgrep` (macOS, Linux or WSL).")
+        return ToolResult("semgrep", "missing", "Semgrep is not installed. Install it with `pip install semgrep`, then restart the backend.")
 
     args = [exe, "--config", cfg["SEMGREP_CONFIG"], "--json", "--quiet", "--disable-version-check", "--timeout", "20"]
     if cfg["SEMGREP_CONFIG"] != "auto":   # `--config auto` requires metrics to stay enabled
@@ -170,7 +170,7 @@ def run_bandit(src: Path, cfg: dict, inv: dict) -> ToolResult:
     exe = shutil.which("bandit")
     base = [exe] if exe else ([sys.executable, "-m", "bandit"] if importlib.util.find_spec("bandit") else None)
     if not base:
-        return ToolResult("bandit", "missing", "Bandit is not installed. Run `pip install bandit`.")
+        return ToolResult("bandit", "missing", "Bandit is not installed. Run `pip install bandit`, then restart the backend.")
 
     proc, err = _exec("bandit", base + ["-r", ".", "-f", "json", "-q", "--exit-zero"], src, cfg["SCAN_TOOL_TIMEOUT"])
     if err:
@@ -197,7 +197,7 @@ def run_bandit(src: Path, cfg: dict, inv: dict) -> ToolResult:
 def run_gitleaks(src: Path, cfg: dict, inv: dict, out_dir: Path) -> ToolResult:
     exe = shutil.which("gitleaks")
     if not exe:
-        return ToolResult("gitleaks", "missing", "Gitleaks is not installed. Download it from github.com/gitleaks/gitleaks/releases and add it to PATH.")
+        return ToolResult("gitleaks", "missing", "Gitleaks is not installed. Download it from github.com/gitleaks/gitleaks/releases and add it to PATH, then restart the backend.")
     report = out_dir / "gitleaks.json"
     args = [exe, "detect", "--source", ".", "--no-git", "--redact", "--report-format", "json",
             "--report-path", str(report), "--exit-code", "0"]
@@ -229,7 +229,7 @@ def run_osv(src: Path, cfg: dict, inv: dict) -> ToolResult:
         return ToolResult("osv", "skipped", "No dependency manifest or lockfile found (e.g. requirements.txt, package-lock.json, pom.xml).")
     exe = shutil.which("osv-scanner")
     if not exe:
-        return ToolResult("osv", "missing", "OSV Scanner is not installed. Download it from github.com/google/osv-scanner/releases and add it to PATH.")
+        return ToolResult("osv", "missing", "OSV Scanner is not installed. Download it from github.com/google/osv-scanner/releases and add it to PATH, then restart the backend.")
 
     # v2 syntax first, then fall back to v1
     proc, err = _exec("osv-scanner", [exe, "scan", "source", "--format", "json", "-r", "."], src, cfg["SCAN_TOOL_TIMEOUT"])
