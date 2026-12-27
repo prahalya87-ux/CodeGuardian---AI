@@ -89,7 +89,6 @@ CREATE TABLE vulnerabilities (
   line_number INT,
   code_snippet TEXT,
   scanner_description TEXT,
-  ai_explanation JSON,
   status ENUM('open','in_progress','awaiting_verification','verified_fixed','reopened') NOT NULL DEFAULT 'open',
   recurrence_count INT NOT NULL DEFAULT 0,
   detected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

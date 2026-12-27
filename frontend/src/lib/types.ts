@@ -99,24 +99,11 @@ export interface Vulnerability {
   detected_at: string
   first_scan_id: number
   last_scan_id: number
-  has_ai: number
 }
 
-export interface AiExplanation {
-  why_dangerous: string
-  impact: string
-  remediation: string
-  safer_code: string
-  confidence_note: string
-  model: string
-  generated_at: string
-}
-
-export interface VulnDetail extends Omit<Vulnerability, 'has_ai'> {
+export interface VulnDetail extends Vulnerability {
   code_snippet: string | null
   scanner_description: string | null
-  ai_explanation: AiExplanation | null
-  ai_available: boolean
   resolved_at: string | null
   task: { id: number; board_status: string; due_date: string | null; priority: string; assignee_name: string | null } | null
   history: { event: 'detected' | 'resolved' | 'reappeared'; remediation_note: string | null; created_at: string }[]

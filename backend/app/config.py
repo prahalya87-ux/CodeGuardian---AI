@@ -23,7 +23,3 @@ class Config:
     MAX_ZIP_UNCOMPRESSED_BYTES = int(os.getenv("MAX_ZIP_UNCOMPRESSED_MB", "300")) * 1024 * 1024
     MAX_FORM_MEMORY_SIZE = 16 * 1024 * 1024
     MAX_FORM_PARTS = MAX_ZIP_FILES + 16
-
-    # AI explanation engine (optional; the app falls back to scanner data without a key)
-    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-    ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-6")

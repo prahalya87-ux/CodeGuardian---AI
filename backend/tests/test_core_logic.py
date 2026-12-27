@@ -1,11 +1,13 @@
 import unittest
 from unittest.mock import patch
 
+import pymysql
 from flask import Flask
 
 from app import create_app
 from app.config import Config
 from app.routes.auth import bp as auth_bp
+from app.routes.vulnerabilities import bp as vulnerabilities_bp
 from app.services.debt_calc import finding_debt, predict
 from app.services.gate import evaluate_policies, gather_facts
 from app.services.scanner.models import Finding
@@ -24,6 +26,18 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "placeholder"):
                 create_app()
 
+    def test_database_authentication_failure_has_actionable_response(self):
+        with patch.object(Config, "SECRET_KEY", "test"), \
+             patch("app.services.scanner.engine.recover_stuck_scans"):
+            app = create_app()
+        with patch("app.routes.auth.query", side_effect=pymysql.err.OperationalError(1045, "denied")):
+            response = app.test_client().post(
+                "/api/auth/login",
+                json={"email": "user@example.com", "password": "password"},
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("MySQL rejected DB_USER/DB_PASSWORD", response.get_json()["error"])
+
 
 class AuthRouteTests(unittest.TestCase):
     def test_forgot_password_reports_unavailable(self):
@@ -32,6 +46,12 @@ class AuthRouteTests(unittest.TestCase):
         response = app.test_client().post("/api/auth/forgot-password", json={"email": "dev@example.com"})
         self.assertEqual(response.status_code, 501)
         self.assertEqual(response.get_json()["error"], "Password reset is not available in this build.")
+
+    def test_paid_explanation_endpoint_is_removed(self):
+        app = Flask(__name__)
+        app.register_blueprint(vulnerabilities_bp)
+        response = app.test_client().post("/api/vulnerabilities/1/explain")
+        self.assertEqual(response.status_code, 404)
 
 
 class DebtCalculationTests(unittest.TestCase):

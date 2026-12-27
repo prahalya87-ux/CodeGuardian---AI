@@ -2,7 +2,7 @@ import { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import {
   Brain, ChevronRight, ClipboardCheck, Clock, Database, FileSearch, GitBranch, History,
-  LineChart, Lock, PackageSearch, ShieldAlert, ShieldCheck, Sparkles, Target, Upload, UserCheck, Wand2, Workflow,
+  LineChart, Lock, PackageSearch, ShieldAlert, ShieldCheck, Target, Upload, UserCheck, Wand2, Workflow,
 } from 'lucide-react'
 
 function Section({ id, eyebrow, title, intro, children }: { id?: string; eyebrow: string; title: string; intro?: string; children: ReactNode }) {
@@ -66,7 +66,7 @@ export function HowItWorks() {
 
 export function Features() {
   const items = [
-    { icon: Sparkles, t: 'AI security explanations', d: 'Why it is dangerous, what it enables, and a safer code example. Scanner output stays the source of truth.' },
+    { icon: FileSearch, t: 'Actionable finding details', d: 'Review scanner descriptions, flagged code and source locations for each finding.' },
     { icon: LineChart, t: 'Security debt intelligence', d: 'Severity, age, exposure and recurrence combine into one transparent score with a clearly labelled trend.' },
     { icon: History, t: 'Security memory', d: 'When a past issue returns, see the earlier finding, how it was fixed and why it may have come back.' },
     { icon: ClipboardCheck, t: 'Fix verification', d: 'A fix only counts when a re-scan confirms the original finding is gone and nothing new appeared.' },

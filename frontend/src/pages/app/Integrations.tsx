@@ -1,12 +1,12 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Copy, GitBranch, KeyRound, Loader2, Plus, Sparkles, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, Copy, GitBranch, KeyRound, Loader2, Plus, Trash2, XCircle } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import { ToolInfo, toolLabel } from '../../lib/types'
 import { useActiveProject } from '../../lib/useActiveProject'
 import ProjectSelect from '../../components/ui/ProjectSelect'
 import Skeleton from '../../components/ui/Skeleton'
 
-interface Scanners { tools: ToolInfo[]; config: { semgrep_config: string; tool_timeout_seconds: number; max_zip_mb: number; max_zip_files: number }; ai: { configured: boolean; model: string } }
+interface Scanners { tools: ToolInfo[]; config: { semgrep_config: string; tool_timeout_seconds: number; max_zip_mb: number; max_zip_files: number } }
 interface Token { id: number; name: string; token_prefix: string; last_used_at: string | null; created_at: string }
 
 const workflow = (origin: string) => `name: CodeGuardian security gate
@@ -69,7 +69,7 @@ export default function Integrations() {
 
   return (
     <div className="space-y-6">
-      <div><h1 className="font-display text-2xl font-semibold">Integrations</h1><p className="mt-1 text-sm text-mute">Scanners, AI, GitHub and CI/CD, with their real status.</p></div>
+      <div><h1 className="font-display text-2xl font-semibold">Integrations</h1><p className="mt-1 text-sm text-mute">Scanners, GitHub and CI/CD, with their real status.</p></div>
 
       <section className="card overflow-hidden"><h2 className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Security scanners</h2>
         {!sc ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (
@@ -80,10 +80,6 @@ export default function Integrations() {
               <div className="min-w-0 flex-1 truncate font-mono text-xs text-mute">{t.installed ? t.version : `Install: ${t.hint}`}</div></div>))}
             <div className="border-t border-line bg-bg2 px-5 py-3 font-mono text-xs text-mute">semgrep rules: {sc.config.semgrep_config} · tool timeout {sc.config.tool_timeout_seconds}s · uploads ≤ 50 MB, extracted ≤ {sc.config.max_zip_mb} MB / {sc.config.max_zip_files} files (set in backend/.env)</div></>)}
       </section>
-
-      <section className="card p-5"><h2 className="mb-3 flex items-center gap-2 font-display text-base font-medium"><Sparkles size={16} className="text-violet-soft" /> AI explanations</h2>
-        {!sc ? <Skeleton className="h-6" /> : sc.ai.configured ? <p className="flex items-center gap-2 text-sm text-ok"><CheckCircle2 size={15} /> Configured · model <span className="font-mono">{sc.ai.model}</span></p>
-          : <p className="flex items-center gap-2 text-sm text-warn"><AlertTriangle size={15} /> No API key set. Explanations fall back to scanner information. Add <span className="font-mono">ANTHROPIC_API_KEY</span> to backend/.env.</p>}</section>
 
       <section className="card p-5"><h2 className="mb-3 flex items-center gap-2 font-display text-base font-medium"><GitBranch size={16} className="text-cyan" /> GitHub repositories</h2>
         <p className="mb-3 text-sm text-mute">Public repositories are cloned with Git and scanned. Private repositories are not supported in this build.</p>

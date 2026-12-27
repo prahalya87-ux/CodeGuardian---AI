@@ -63,7 +63,10 @@ def create_app():
         return jsonify(error="Internal server error"), 500
 
     @app.errorhandler(pymysql.MySQLError)
-    def database_error(_):
+    def database_error(error):
+        if isinstance(error, pymysql.err.OperationalError) and error.args and error.args[0] == 1045:
+            app.logger.error("MySQL rejected the configured DB_USER/DB_PASSWORD credentials")
+            return jsonify(error="MySQL rejected DB_USER/DB_PASSWORD. Verify them in backend/.env."), 503
         app.logger.error("Database operation failed")
         return jsonify(error="Database unavailable. Check MySQL settings and credentials."), 503
 

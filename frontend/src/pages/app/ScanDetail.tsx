@@ -177,7 +177,7 @@ export default function ScanDetail() {
                           {f.scanner_description && <p className="mb-3 text-sm text-mute">{f.scanner_description}</p>}
                           {f.code_snippet && <pre className="overflow-x-auto rounded-lg border border-line bg-bg p-3 font-mono text-xs leading-relaxed text-slate-300">{f.code_snippet}</pre>}
                           <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-slate-500"><span>rule: {f.rule_id}{f.recurrence_count > 0 ? ` · returned ${f.recurrence_count}×` : ''}</span>
-                            <Link to={`/app/vulnerabilities?open=${f.id}`} className="text-violet-soft hover:underline">Full analysis + AI explanation →</Link></div>
+                            <Link to={`/app/vulnerabilities?open=${f.id}`} className="text-violet-soft hover:underline">Finding details →</Link></div>
                         </td>
                       </tr>
                     )}

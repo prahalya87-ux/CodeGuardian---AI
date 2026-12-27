@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Search, ShieldCheck, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, ShieldCheck } from 'lucide-react'
 import { api } from '../../lib/api'
 import { Severity, toolLabel, Vulnerability } from '../../lib/types'
 import { useProjects } from '../../context/ProjectContext'
@@ -56,7 +56,7 @@ export default function Vulnerabilities() {
   return (
     <div>
       <h1 className="font-display text-2xl font-semibold">Vulnerabilities</h1>
-      <p className="mt-1 text-sm text-mute">{current ? `Findings for ${current.name}` : 'Findings across all your projects'}. Select a row for details and an AI explanation.</p>
+      <p className="mt-1 text-sm text-mute">{current ? `Findings for ${current.name}` : 'Findings across all your projects'}. Select a row for scanner details.</p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         {sevs.map((s) => (
@@ -93,7 +93,7 @@ export default function Vulnerabilities() {
                 {data.vulnerabilities.map((v) => (
                   <tr key={v.id} onClick={() => setOpen(v.id)} className="cursor-pointer border-b border-line/60 last:border-0 hover:bg-elevated">
                     <td className="px-5 py-3"><SeverityBadge severity={v.severity} /></td>
-                    <td className="max-w-md py-3 pr-4"><div className="flex items-center gap-2"><span className="truncate">{v.title}</span>{v.has_ai ? <Sparkles size={12} className="shrink-0 text-violet-soft" /> : null}</div>
+                    <td className="max-w-md py-3 pr-4"><div className="flex items-center gap-2"><span className="truncate">{v.title}</span></div>
                       <div className="mt-0.5 truncate font-mono text-xs text-mute">{v.file_path}{v.line_number ? `:${v.line_number}` : ''}{v.cwe ? ` · ${v.cwe}` : ''}</div></td>
                     {!selectedId && <td className="pr-4 text-mute">{v.project_name}</td>}
                     <td className="pr-4"><StatusBadge status={v.status} /></td>

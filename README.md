@@ -17,7 +17,6 @@ estimating remediation debt, verifying fixes, and evaluating production gates.
 - Frontend: React 18, TypeScript, Vite, Tailwind CSS, Recharts
 - Backend: Python 3.10+, Flask, PyMySQL, JWT, bcrypt
 - Database: MySQL 8 or MariaDB 10.6+
-- Optional AI: Anthropic API
 
 ## Prerequisites
 - Python 3.10 or newer
@@ -70,8 +69,6 @@ Edit `backend/.env` and set at least:
 - `CORS_ORIGINS`: normally `http://localhost:5173`
 
 Optional settings:
-- `ANTHROPIC_API_KEY`: enables AI explanations
-- `ANTHROPIC_MODEL`: AI model name; defaults to `claude-sonnet-5-6`
 - `SEMGREP_CONFIG`: defaults to `auto`
 - `SCAN_TOOL_TIMEOUT_SECONDS`: defaults to `240`
 - `MAX_UPLOAD_MB`: defaults to `300`
@@ -81,9 +78,7 @@ Optional settings:
 Importing backend modules does not need `SECRET_KEY`. Starting the Flask app with `create_app()` does; it raises a
 clear error if the key is missing or is still the example placeholder.
 
-AI explanations are optional. Without `ANTHROPIC_API_KEY`, or if an Anthropic request fails, the app keeps the
-scanner explanation as the fallback. `ANTHROPIC_MODEL` defaults to `claude-sonnet-5-6`, a current Anthropic
-Claude Sonnet API model ID.
+Finding details use scanner descriptions and source context. No paid AI API key is needed.
 
 Start the backend:
 ```powershell

@@ -21,7 +21,7 @@ export default function Docs() {
           <ol className="list-decimal space-y-2 pl-5">
             <li>Create an account and a project. Add a GitHub URL if you want repository scans.</li>
             <li>Open the project, then select a source folder, upload a ZIP, or scan its linked public GitHub repository.</li>
-            <li>Review findings under <b>Vulnerabilities</b>. Open one for the scanner details and an optional AI explanation.</li>
+            <li>Review findings under <b>Vulnerabilities</b>. Open one for the scanner details and source context.</li>
             <li>Create a remediation task, assign it, and move it to <b>In Progress</b>.</li>
             <li>Submit the fix under <b>Fix Verification</b>. It becomes <i>Verified</i> only if the re-scan confirms it.</li>
             <li>Check the <b>Production Gate</b> for PASS / WARNING / BLOCKED.</li>
