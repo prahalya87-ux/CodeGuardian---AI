@@ -32,6 +32,7 @@ export interface Notification {
 }
 
 export const LANGUAGES = ['Python', 'JavaScript', 'TypeScript', 'Java'] as const
+export const toolLabel = (tool: string) => tool === 'builtin' ? 'CodeGuardian built-in' : tool
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low'
 export type ScanStatus = 'queued' | 'running' | 'completed' | 'failed' | 'partial'

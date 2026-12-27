@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Copy, GitBranch, KeyRound, Loader2, Plus, Sparkles, Trash2, XCircle } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
-import { ToolInfo } from '../../lib/types'
+import { ToolInfo, toolLabel } from '../../lib/types'
 import { useActiveProject } from '../../lib/useActiveProject'
 import ProjectSelect from '../../components/ui/ProjectSelect'
 import Skeleton from '../../components/ui/Skeleton'
@@ -75,7 +75,7 @@ export default function Integrations() {
         {!sc ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (
           <>{sc.tools.map((t) => (
             <div key={t.name} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line/60 px-5 py-3 last:border-0">
-              <div className="w-36"><div className="font-mono text-sm">{t.name}</div><div className="text-xs text-mute">{t.purpose}</div></div>
+              <div className="w-36"><div className="font-mono text-sm">{toolLabel(t.name)}</div><div className="text-xs text-mute">{t.purpose}</div></div>
               <div className={`flex w-32 items-center gap-1.5 text-xs ${t.installed ? 'text-ok' : 'text-warn'}`}>{t.installed ? <CheckCircle2 size={14} /> : <XCircle size={14} />}{t.installed ? 'Installed' : 'Not installed'}</div>
               <div className="min-w-0 flex-1 truncate font-mono text-xs text-mute">{t.installed ? t.version : `Install: ${t.hint}`}</div></div>))}
             <div className="border-t border-line bg-bg2 px-5 py-3 font-mono text-xs text-mute">semgrep rules: {sc.config.semgrep_config} · tool timeout {sc.config.tool_timeout_seconds}s · uploads ≤ 50 MB, extracted ≤ {sc.config.max_zip_mb} MB / {sc.config.max_zip_files} files (set in backend/.env)</div></>)}

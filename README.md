@@ -5,7 +5,7 @@ estimating remediation debt, verifying fixes, and evaluating production gates.
 
 ## Features
 - ZIP archive, local-folder, and public GitHub repository scans
-- Semgrep, Bandit, Gitleaks, OSV Scanner, and dependency-free built-in fallback scanning
+- Semgrep, Bandit, Gitleaks, OSV Scanner, and the dependency-free CodeGuardian built-in scanner
 - Vulnerability detail, severity scoring, security score trends, and scanner status
 - Security debt forecasts and remediation history
 - Remediation task board and fix verification by re-scan
@@ -31,7 +31,7 @@ Optional scanner executables:
 - Gitleaks: download from the Gitleaks releases page and add the executable to `PATH`
 - OSV Scanner: download from the OSV-Scanner releases page and add the executable to `PATH`
 
-If external scanners are missing, CodeGuardian runs a built-in source scan instead of reporting a false "no scan".
+If Semgrep is missing, CodeGuardian runs its built-in source scan instead. It is reported as `builtin`, not Semgrep.
 Scans are marked partial when optional scanners are missing or fail; scanner execution details identify which
 tools ran. The security score is `100 / (1 + weighted findings / 100)`, where critical/high/medium/low findings
 have weights 12/7/3/1. It reflects collected findings, not a guarantee that the source is secure. Apply
@@ -49,6 +49,7 @@ SOURCE C:/.../database/migrations/003_remediation.sql;
 SOURCE C:/.../database/migrations/004_gate_settings.sql;
 SOURCE C:/.../database/migrations/005_normalized_scan_scores.sql;
 SOURCE C:/.../database/migrations/006_weighted_risk_scores.sql;
+SOURCE C:/.../database/migrations/007_builtin_scanner_tool.sql;
 ```
 
 Replace `C:/...` with the absolute path to this repository.
@@ -70,12 +71,19 @@ Edit `backend/.env` and set at least:
 
 Optional settings:
 - `ANTHROPIC_API_KEY`: enables AI explanations
-- `ANTHROPIC_MODEL`: AI model name
+- `ANTHROPIC_MODEL`: AI model name; defaults to `claude-sonnet-5-6`
 - `SEMGREP_CONFIG`: defaults to `auto`
 - `SCAN_TOOL_TIMEOUT_SECONDS`: defaults to `240`
 - `MAX_UPLOAD_MB`: defaults to `300`
 - `MAX_ZIP_UNCOMPRESSED_MB`: defaults to `300`
 - `MAX_ZIP_FILES`: defaults to `20000`
+
+Importing backend modules does not need `SECRET_KEY`. Starting the Flask app with `create_app()` does; it raises a
+clear error if the key is missing or is still the example placeholder.
+
+AI explanations are optional. Without `ANTHROPIC_API_KEY`, or if an Anthropic request fails, the app keeps the
+scanner explanation as the fallback. `ANTHROPIC_MODEL` defaults to `claude-sonnet-5-6`, a current Anthropic
+Claude Sonnet API model ID.
 
 Start the backend:
 ```powershell
@@ -94,6 +102,19 @@ npm run dev
 Open `http://localhost:5173`. Vite proxies `/api` requests to the Flask backend on port 5000.
 
 ## macOS/Linux setup
+### 1. Install and initialise MySQL
+From the repository root, run these commands in order. Enter your MySQL password when prompted:
+```bash
+mysql -u root -p < database/schema.sql
+mysql -u root -p < database/migrations/002_scan_engine.sql
+mysql -u root -p < database/migrations/003_remediation.sql
+mysql -u root -p < database/migrations/004_gate_settings.sql
+mysql -u root -p < database/migrations/005_normalized_scan_scores.sql
+mysql -u root -p < database/migrations/006_weighted_risk_scores.sql
+mysql -u root -p < database/migrations/007_builtin_scanner_tool.sql
+```
+
+### 2. Configure and start the backend
 ```bash
 cd backend
 python3 -m venv venv
@@ -101,10 +122,11 @@ source venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 cp .env.example .env
+# Edit .env and set SECRET_KEY and the MySQL DB_* values.
 python run.py
 ```
 
-In another terminal:
+### 3. Start the frontend in another terminal
 ```bash
 cd frontend
 npm install
@@ -144,6 +166,10 @@ python seed_demo.py you@example.com --reset
 
 The demo project is labelled as synthetic and is intended for testing dashboards, debt history,
 Security Memory, and the production gate.
+
+## Password reset
+Password reset by email is not available in this build. The Forgot Password page reports this instead of
+claiming an email was sent. Users who still have access can change their password in Settings.
 
 ## API overview
 - `GET /api/health` — service health

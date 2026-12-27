@@ -14,6 +14,7 @@ const toolMeta: Record<string, { label: string; purpose: string }> = {
   bandit: { label: 'Bandit', purpose: 'Python security' },
   gitleaks: { label: 'Gitleaks', purpose: 'Exposed secrets' },
   osv: { label: 'OSV Scanner', purpose: 'Dependency vulnerabilities' },
+  builtin: { label: 'CodeGuardian built-in', purpose: 'Baseline static analysis' },
 }
 
 function ToolState({ t }: { t: ToolResult }) {
@@ -27,7 +28,6 @@ function ToolState({ t }: { t: ToolResult }) {
 }
 
 function toolName(t: ToolResult) {
-  if (t.message?.startsWith('Built-in fallback scan')) return 'CodeGuardian built-in'
   return toolMeta[t.tool]?.label || t.tool
 }
 

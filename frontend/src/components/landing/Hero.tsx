@@ -5,12 +5,13 @@ import { Area, AreaChart, ResponsiveContainer } from 'recharts'
 import { ArrowRight, ScanLine } from 'lucide-react'
 
 const findings = [
-  { file: 'auth/login.py', issue: 'SQL injection', sev: 'critical', pts: 9 },
-  { file: 'api/upload.js', issue: 'Path traversal', sev: 'high', pts: 6 },
-  { file: 'config/.env', issue: 'Exposed secret', sev: 'critical', pts: 9 },
-  { file: 'utils/hash.ts', issue: 'Weak hash (MD5)', sev: 'medium', pts: 3 },
-  { file: 'pom.xml', issue: 'Vulnerable dependency', sev: 'high', pts: 6 },
+  { file: 'auth/login.py', issue: 'SQL injection', sev: 'critical' },
+  { file: 'api/upload.js', issue: 'Path traversal', sev: 'high' },
+  { file: 'config/.env', issue: 'Exposed secret', sev: 'critical' },
+  { file: 'utils/hash.ts', issue: 'Weak hash (MD5)', sev: 'medium' },
+  { file: 'pom.xml', issue: 'Vulnerable dependency', sev: 'high' },
 ]
+const scoreWeight: Record<string, number> = { critical: 12, high: 7, medium: 3, low: 1 }
 const sevColor: Record<string, string> = {
   critical: 'text-crit bg-crit/10 border-crit/30',
   high: 'text-warn bg-warn/10 border-warn/30',
@@ -27,7 +28,8 @@ function HeroPreview() {
   }, [])
 
   const found = findings.slice(0, Math.min(step, findings.length))
-  const score = 100 - found.reduce((a, f) => a + f.pts, 0)
+  const weightedFindings = found.reduce((total, finding) => total + scoreWeight[finding.sev], 0)
+  const score = Math.round(100 / (1 + weightedFindings / 100))
   const circ = 2 * Math.PI * 52
   const scoreColor = score > 75 ? '#22C55E' : score > 55 ? '#F59E0B' : '#EF4444'
 
@@ -135,7 +137,7 @@ export default function Hero() {
             </Link>
             <a href="#how-it-works" className="btn-ghost px-5 py-3">Explore Platform</a>
           </div>
-          <p className="mt-6 font-mono text-xs text-slate-500">Semgrep · Bandit · Gitleaks · OSV Scanner</p>
+          <p className="mt-6 font-mono text-xs text-slate-500">Semgrep / CodeGuardian built-in fallback · Bandit · Gitleaks · OSV Scanner</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>

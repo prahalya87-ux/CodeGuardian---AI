@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react'
 import Logo from '../ui/Logo'
 
 const points = [
-  'Real scans with Semgrep, Bandit, Gitleaks and OSV',
+  'Real scans with Semgrep or the CodeGuardian built-in fallback, Bandit, Gitleaks and OSV',
   'Security debt scored transparently, never guessed',
   'Fixes verified by re-scanning, not by clicking a button',
 ]

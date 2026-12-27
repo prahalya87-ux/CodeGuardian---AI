@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { AlertTriangle, CheckCheck, CheckCircle2, GitBranch, Info, Loader2, UploadCloud, XCircle } from 'lucide-react'
 import { api, apiUpload, ApiError } from '../../lib/api'
-import { Task, VerificationRun } from '../../lib/types'
+import { Task, toolLabel, VerificationRun } from '../../lib/types'
 import { useProjects } from '../../context/ProjectContext'
 import ResultBadge from '../../components/ui/ResultBadge'
 import SeverityBadge from '../../components/ui/SeverityBadge'
@@ -67,7 +67,7 @@ function RunDetail({ id }: { id: number }) {
           <div className="bg-card p-5">
             <div className="mb-3 font-mono text-[11px] uppercase tracking-wider text-mute">After (scan #{c.scan.id})</div>
             <dl className="space-y-1.5 text-sm">
-              <div className="flex justify-between"><dt className="text-mute">Scanner ({c.tool})</dt><dd className={`font-mono ${c.tool_state === 'ok' ? 'text-ok' : 'text-warn'}`}>{c.tool_state === 'ok' ? 'executed' : c.tool_state}</dd></div>
+              <div className="flex justify-between"><dt className="text-mute">Scanner ({toolLabel(c.tool)})</dt><dd className={`font-mono ${c.tool_state === 'ok' ? 'text-ok' : 'text-warn'}`}>{c.tool_state === 'ok' ? 'executed' : c.tool_state}</dd></div>
               <div className="flex justify-between"><dt className="text-mute">Affected file present</dt><dd className="font-mono">{c.file_present ? 'yes' : 'no'}</dd></div>
               <div className="flex justify-between"><dt className="text-mute">Original finding</dt>
                 <dd className={`font-mono ${c.still_present === null ? 'text-warn' : c.still_present ? 'text-crit' : 'text-ok'}`}>{c.still_present === null ? 'could not be checked' : c.still_present ? 'still detected' : 'not detected'}</dd></div>

@@ -1,6 +1,7 @@
 import datetime
 import decimal
 
+import pymysql
 from flask import Flask, jsonify
 from flask_cors import CORS
 
@@ -17,6 +18,11 @@ def _json_default(o):
 
 
 def create_app():
+    secret_key = Config.SECRET_KEY
+    if not secret_key or secret_key.strip() == "change-me-to-a-long-random-string":
+        raise RuntimeError("SECRET_KEY is missing or still the example placeholder. "
+                           "Copy backend/.env.example to backend/.env and set SECRET_KEY.")
+
     app = Flask(__name__)
     app.config.from_object(Config)
     app.json.default = _json_default
@@ -55,5 +61,10 @@ def create_app():
     @app.errorhandler(500)
     def server_error(_):
         return jsonify(error="Internal server error"), 500
+
+    @app.errorhandler(pymysql.MySQLError)
+    def database_error(_):
+        app.logger.error("Database operation failed")
+        return jsonify(error="Database unavailable. Check MySQL settings and credentials."), 503
 
     return app

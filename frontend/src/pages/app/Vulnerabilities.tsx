@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Search, ShieldCheck, Sparkles } from 'lucide-react'
 import { api } from '../../lib/api'
-import { Severity, Vulnerability } from '../../lib/types'
+import { Severity, toolLabel, Vulnerability } from '../../lib/types'
 import { useProjects } from '../../context/ProjectContext'
 import SeverityBadge from '../../components/ui/SeverityBadge'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -13,7 +13,7 @@ import VulnerabilityPanel from '../../components/app/VulnerabilityPanel'
 interface ListResponse { vulnerabilities: Vulnerability[]; total: number; page: number; page_size: number; counts: Record<Severity, number> }
 const sevs: Severity[] = ['critical', 'high', 'medium', 'low']
 const statuses = [['', 'Any status'], ['open', 'Open'], ['in_progress', 'In progress'], ['awaiting_verification', 'Awaiting verification'], ['verified_fixed', 'Verified fixed'], ['reopened', 'Reopened']]
-const tools = [['', 'Any tool'], ['semgrep', 'Semgrep'], ['bandit', 'Bandit'], ['gitleaks', 'Gitleaks'], ['osv', 'OSV Scanner']]
+const tools = [['', 'Any tool'], ['semgrep', 'Semgrep'], ['bandit', 'Bandit'], ['gitleaks', 'Gitleaks'], ['osv', 'OSV Scanner'], ['builtin', 'CodeGuardian built-in']]
 
 export default function Vulnerabilities() {
   const { selectedId, projects } = useProjects()
@@ -97,7 +97,7 @@ export default function Vulnerabilities() {
                       <div className="mt-0.5 truncate font-mono text-xs text-mute">{v.file_path}{v.line_number ? `:${v.line_number}` : ''}{v.cwe ? ` · ${v.cwe}` : ''}</div></td>
                     {!selectedId && <td className="pr-4 text-mute">{v.project_name}</td>}
                     <td className="pr-4"><StatusBadge status={v.status} /></td>
-                    <td className="pr-4 font-mono text-xs text-mute">{v.tool}</td>
+                    <td className="pr-4 font-mono text-xs text-mute">{toolLabel(v.tool)}</td>
                     <td className="px-5 text-xs text-mute">{new Date(v.detected_at).toLocaleDateString()}</td>
                   </tr>
                 ))}

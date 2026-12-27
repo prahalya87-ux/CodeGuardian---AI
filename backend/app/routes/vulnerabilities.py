@@ -13,7 +13,7 @@ bp = Blueprint("vulnerabilities", __name__, url_prefix="/api/vulnerabilities")
 
 SEVERITIES = ("critical", "high", "medium", "low")
 STATUSES = ("open", "in_progress", "awaiting_verification", "verified_fixed", "reopened")
-TOOLS = ("semgrep", "bandit", "gitleaks", "osv")
+TOOLS = ("semgrep", "bandit", "gitleaks", "osv", "builtin")
 FROM = ("FROM vulnerabilities v JOIN projects p ON p.id = v.project_id "
         "JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = %s")
 

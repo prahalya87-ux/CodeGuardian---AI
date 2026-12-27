@@ -64,8 +64,7 @@ def me():
 
 @bp.post("/forgot-password")
 def forgot_password():
-    # Always return the same response; email delivery is wired up in a later phase.
-    return jsonify(message="If that email exists, reset instructions will be sent.")
+    return jsonify(error="Password reset is not available in this build."), 501
 
 
 @bp.patch("/profile")

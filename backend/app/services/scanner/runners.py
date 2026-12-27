@@ -98,7 +98,7 @@ FALLBACK_RULES = (
 def run_builtin(src: Path, inv: dict) -> ToolResult:
     """Dependency-free baseline scanner used when external scanners are missing."""
     if inv["source_files"] == 0:
-        return ToolResult("semgrep", "skipped", "No supported source files found.")
+        return ToolResult("builtin", "skipped", "No supported source files found.")
 
     findings = []
     for p in sorted(src.rglob("*")):
@@ -118,10 +118,10 @@ def run_builtin(src: Path, inv: dict) -> ToolResult:
                     continue
                 sev = severity.lower()
                 snippet, text = read_context(src, rel, line_no)
-                findings.append(Finding("semgrep", f"builtin.{rule_id}", title, sev, rel, line_no, cwe,
+                findings.append(Finding("builtin", f"builtin.{rule_id}", title, sev, rel, line_no, cwe,
                                         snippet, f"CodeGuardian built-in rule: {title}.",
                                         anchor=text or f"L{line_no}"))
-    return ToolResult("semgrep", "ok",
+    return ToolResult("builtin", "ok",
                       f"Built-in fallback scan completed with {len(findings)} finding(s)",
                       0, "", findings)
 

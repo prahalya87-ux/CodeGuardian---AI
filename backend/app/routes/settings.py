@@ -85,8 +85,10 @@ def scanners():
         flag = "version" if name == "gitleaks" else "--version"
         return {"name": name, "purpose": purpose, "installed": True, "version": _version(cmd + [flag]), "hint": hint}
 
+    tools = [{"name": "builtin", "purpose": "Fallback static analysis", "installed": True,
+              "version": "bundled", "hint": "Included with CodeGuardian"}]
     with ThreadPoolExecutor(max_workers=5) as ex:
-        tools = list(ex.map(probe, specs))
+        tools.extend(ex.map(probe, specs))
     return jsonify(tools=tools, config={"semgrep_config": cfg["SEMGREP_CONFIG"], "tool_timeout_seconds": cfg["SCAN_TOOL_TIMEOUT"],
                                         "max_zip_mb": cfg["MAX_ZIP_UNCOMPRESSED_BYTES"] // (1024 * 1024), "max_zip_files": cfg["MAX_ZIP_FILES"]},
                    ai={"configured": bool(cfg["ANTHROPIC_API_KEY"]), "model": cfg["ANTHROPIC_MODEL"]})

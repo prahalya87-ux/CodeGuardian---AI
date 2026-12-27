@@ -36,6 +36,7 @@ class ScannerScoringTests(unittest.TestCase):
             )
             result = run_builtin(source, inventory(source))
         self.assertEqual(result.state, "ok")
+        self.assertEqual(result.tool, "builtin")
         self.assertEqual(result.findings, [])
 
     def test_fallback_detects_dynamic_sql_and_shell_execution(self):
@@ -47,8 +48,10 @@ class ScannerScoringTests(unittest.TestCase):
                 encoding="utf-8",
             )
             result = run_builtin(source, inventory(source))
+        self.assertEqual(result.tool, "builtin")
         self.assertEqual({finding.rule_id for finding in result.findings},
                          {"builtin.sql_string_format", "builtin.dangerous_shell"})
+        self.assertTrue(all(finding.tool == "builtin" for finding in result.findings))
 
 
 if __name__ == "__main__":

@@ -101,7 +101,7 @@ def main():
                    tools_run, started_at, finished_at, created_at, progress, current_step, source_label, severity_counts)
                    VALUES (%s,%s,'zip','completed',%s,%s,%s,%s,NULL,%s,%s,%s,100,'Complete (demo data)','DEMO DATA (synthetic)',%s)""",
                 (pid, uid, 48 + i * 3, sum(counts.values()), score_from_counts(counts), round(20 + i * 1.5, 1), dates[i], dates[i], dates[i], json.dumps(counts)))
-            for tool in ("semgrep", "bandit", "gitleaks", "osv"):
+            for tool in ("semgrep", "bandit", "gitleaks", "osv", "builtin"):
                 n = sum(1 for f in F if f[0] == tool and present(f, i))
                 execute("INSERT INTO scan_results (scan_id, tool, executed, finding_count, state, message) VALUES (%s,%s,0,%s,'skipped',%s)",
                         (sid, tool, n, "Synthetic demo data. No scanner was run."))

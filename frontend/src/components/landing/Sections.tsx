@@ -43,7 +43,7 @@ export function Problem() {
 export function HowItWorks() {
   const steps = [
     { icon: Upload, t: 'Upload', d: 'Upload a ZIP or connect a GitHub repository.' },
-    { icon: FileSearch, t: 'Scan', d: 'Semgrep, Bandit, Gitleaks and OSV run in isolation.' },
+    { icon: FileSearch, t: 'Scan', d: 'Semgrep (or its CodeGuardian built-in fallback), Bandit, Gitleaks and OSV run in isolation.' },
     { icon: Brain, t: 'Explain', d: 'Every finding gets a plain-language explanation and a safer example.' },
     { icon: Target, t: 'Prioritise', d: 'Findings feed a transparent security debt score.' },
     { icon: ShieldCheck, t: 'Verify', d: 'Fixes are re-scanned and gated before deployment.' },
@@ -118,6 +118,7 @@ export function Lifecycle() {
 export function Integrations() {
   const tools = [
     { icon: FileSearch, n: 'Semgrep', d: 'Static analysis (SAST)' },
+    { icon: FileSearch, n: 'CodeGuardian built-in', d: 'Static analysis fallback when Semgrep is unavailable' },
     { icon: ShieldAlert, n: 'Bandit', d: 'Python security checks' },
     { icon: Lock, n: 'Gitleaks', d: 'Exposed secrets' },
     { icon: PackageSearch, n: 'OSV Scanner', d: 'Vulnerable dependencies' },

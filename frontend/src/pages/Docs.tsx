@@ -29,14 +29,14 @@ export default function Docs() {
           <p className="mt-3">For a demo with history, run <span className="font-mono text-ink">python seed_demo.py you@email.com</span> in <span className="font-mono">backend/</span>. It creates a project clearly labelled as synthetic demo data.</p>
 
           <H id="scanning">Scanning</H>
-          <p>Choose a ZIP or select a source folder in the project scanner, or link a public GitHub URL in project settings and scan its latest default branch. Four tools can run on the source: <b>Semgrep</b> (static analysis), <b>Bandit</b> (Python), <b>Gitleaks</b> (secrets, redacted) and <b>OSV Scanner</b> (dependencies). Each tool is reported as Executed, Skipped, Not installed or Failed. A scan where some tools did not run is <i>partial</i>; a scan where none ran is <i>failed</i>. Uploaded code is only read by the analysers and is never executed.</p>
-          <p className="mt-3">Findings are normalised to critical, high, medium or low, de-duplicated, and fingerprinted by rule, file and flagged code so they are tracked across scans. Scan score = 100 − (12·critical + 7·high + 3·medium + 1·low), minimum 0.</p>
+          <p>Choose a ZIP or select a source folder in the project scanner, or link a public GitHub URL in project settings and scan its latest default branch. Semgrep runs static analysis when installed; otherwise, the CodeGuardian built-in scanner runs and is reported as <code>builtin</code>, not Semgrep. Bandit checks Python, Gitleaks detects and redacts secrets, and OSV Scanner checks dependencies. Each tool is reported as Executed, Skipped, Not installed or Failed. A scan where some tools did not run is <i>partial</i>; a scan where none ran is <i>failed</i>. Uploaded code is only read by the analysers and is never executed.</p>
+          <p className="mt-3">Findings are normalised to critical, high, medium or low, de-duplicated, and fingerprinted by rule, file and flagged code so they are tracked across scans. The score is <code>round(100 / (1 + weighted findings / 100))</code>, with critical/high/medium/low weights of 12/7/3/1. It reflects findings from scanners that ran, not a percent-secure rating.</p>
 
           <H id="debt">Security debt</H>
           <p>Each unresolved finding adds <span className="font-mono text-ink">base × age × exposure × recurrence</span>.</p>
           <Code>{`base        critical 40 | high 20 | medium 8 | low 2
 age         1 + min(age_days, 90) / 90          (1.0x to 2.0x)
-exposure    secrets 1.5 | request-handling paths 1.25 | test code 0.5 | else 1.0
+exposure    Gitleaks secrets 1.5 | request-handling paths 1.25 | test code 0.5 | else 1.0
 recurrence  1 + 0.5 * min(times returned, 3)    (1.0x to 2.5x)
 SLA         critical 7d | high 30d | medium 90d | low 180d`}</Code>
           <p>Predictions need at least four scans, use a straight-line trend, and are always shown as estimates. Exploitability is reflected only through scanner severity; exposure is a path-name heuristic.</p>
@@ -45,7 +45,7 @@ SLA         critical 7d | high 30d | medium 90d | low 180d`}</Code>
           <p>A fix is accepted only when the scanner that found the issue ran in the re-scan, the affected file was in the submission, and the finding (same rule, same file, within 10 lines) is no longer detected. Otherwise the result is <i>still present</i> or <i>inconclusive</i>. Nothing is ever marked fixed by a button click. Verification scans do not count towards the debt trend.</p>
 
           <H id="gate">Security gate &amp; CI</H>
-          <p>Policies per project: block on unresolved critical findings, flag high findings, block on exposed secrets, require a recent scan, require verification of submitted fixes. The result is BLOCKED if any blocking policy fails, WARNING if only warnings, otherwise PASS. Findings stay blocking until verified fixed.</p>
+          <p>Policies per project: block on unresolved critical findings, flag high findings, block on Gitleaks-detected secrets, require a recent scan, require verification of submitted fixes. The result is BLOCKED if any blocking policy fails, WARNING if only warnings, otherwise PASS. Findings stay blocking until verified fixed.</p>
           <p className="mt-3">For GitHub Actions, create a token under <b>Integrations</b>, store it as <span className="font-mono">CODEGUARDIAN_TOKEN</span>, and use the workflow shown there. Your backend must be reachable from GitHub.</p>
 
           <H id="api">API</H>
