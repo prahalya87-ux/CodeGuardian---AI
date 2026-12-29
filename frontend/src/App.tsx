@@ -5,6 +5,7 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import AppShell from './components/app/AppShell'
 import Overview from './pages/app/Overview'
 import Projects from './pages/app/Projects'
@@ -37,6 +38,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/app" element={<Protected><AppShell /></Protected>}>
         <Route index element={<Overview />} />
         <Route path="projects" element={<Projects />} />

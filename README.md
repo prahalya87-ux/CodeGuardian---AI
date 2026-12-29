@@ -49,6 +49,7 @@ SOURCE C:/.../database/migrations/004_gate_settings.sql;
 SOURCE C:/.../database/migrations/005_normalized_scan_scores.sql;
 SOURCE C:/.../database/migrations/006_weighted_risk_scores.sql;
 SOURCE C:/.../database/migrations/007_builtin_scanner_tool.sql;
+SOURCE C:/.../database/migrations/008_password_reset_tokens.sql;
 ```
 
 Replace `C:/...` with the absolute path to this repository.
@@ -74,6 +75,9 @@ Optional settings:
 - `MAX_UPLOAD_MB`: defaults to `300`
 - `MAX_ZIP_UNCOMPRESSED_MB`: defaults to `300`
 - `MAX_ZIP_FILES`: defaults to `20000`
+- `FRONTEND_URL`: public frontend address used in password reset links
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`,
+  `SMTP_USE_TLS`, and `SMTP_USE_SSL`: settings for sending password reset emails
 
 Importing backend modules does not need `SECRET_KEY`. Starting the Flask app with `create_app()` does; it raises a
 clear error if the key is missing or is still the example placeholder.
@@ -127,6 +131,7 @@ mysql -u root -p < database/migrations/004_gate_settings.sql
 mysql -u root -p < database/migrations/005_normalized_scan_scores.sql
 mysql -u root -p < database/migrations/006_weighted_risk_scores.sql
 mysql -u root -p < database/migrations/007_builtin_scanner_tool.sql
+mysql -u root -p < database/migrations/008_password_reset_tokens.sql
 ```
 
 ### 2. Configure and start the backend
@@ -183,11 +188,19 @@ The demo project is labelled as synthetic and is intended for testing dashboards
 Security Memory, and the production gate.
 
 ## Password reset
-Password reset by email is not available in this build. The Forgot Password page reports this instead of
-claiming an email was sent. Users who still have access can change their password in Settings.
+Forgot Password sends a single-use reset link by email. The link expires after 60 minutes and opens a page
+where the user enters and confirms a new password. No OTP or paid API is used; email is sent through your
+configured SMTP account. For a free Gmail setup, enable Google 2-Step Verification and create an App Password.
+Put the Gmail address in `SMTP_USERNAME` and `SMTP_FROM_EMAIL`, the App Password in `SMTP_PASSWORD`, and use
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, and `SMTP_USE_TLS=true`. Do not use or share your regular Gmail
+password. Set `FRONTEND_URL` to the address users open in their browser. Restart the backend after changing SMTP
+settings. Until SMTP is configured, the page will report that reset email is unavailable and will not
+claim a link was sent.
 
 ## API overview
 - `GET /api/health` — service health
+- `POST /api/auth/forgot-password` — requests a password reset email (SMTP must be configured)
+- `POST /api/auth/reset-password` — changes the password with a valid reset token and confirmation
 - `POST /api/projects/<id>/scans` — upload a ZIP
 - `POST /api/projects/<id>/scans/folder` — upload selected folder files
 - `POST /api/projects/<id>/scans/github` — scan a public GitHub repository

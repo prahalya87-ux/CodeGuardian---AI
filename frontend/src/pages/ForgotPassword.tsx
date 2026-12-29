@@ -8,15 +8,20 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    setMessage('')
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Enter a valid email address')
     setBusy(true)
     try {
-      await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
-      setError('The server did not confirm that password reset is available. No reset email was sent.')
+      const result = await api<{ message: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      })
+      setMessage(result.message)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Request failed')
     } finally {
@@ -25,15 +30,16 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthLayout title="Password reset" subtitle="Password reset is not available in this build. No reset email will be sent.">
+    <AuthLayout title="Reset your password" subtitle="We’ll email you a secure link to choose a new password.">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {message && <div role="status" className="rounded-lg border border-ok/30 bg-ok/10 p-3 text-sm text-ok">{message} Check your inbox and spam folder.</div>}
+        {error && <div role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{error}</div>}
         <div>
           <label className="mb-1.5 block text-sm text-mute" htmlFor="email">Email</label>
           <input id="email" type="email" className="input" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          {error && <p className="mt-1 text-xs text-crit">{error}</p>}
         </div>
         <button className="btn-primary w-full" disabled={busy}>
-          {busy && <Loader2 size={16} className="animate-spin" />} Check reset availability
+          {busy && <Loader2 size={16} className="animate-spin" />} Send reset link
         </button>
       </form>
       <Link to="/login" className="mt-6 flex items-center justify-center gap-2 text-sm text-mute hover:text-ink"><ArrowLeft size={14} /> Back to login</Link>

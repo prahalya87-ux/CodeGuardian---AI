@@ -1,12 +1,12 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pymysql
 from flask import Flask
 
 from app import create_app
 from app.config import Config
-from app.routes.auth import bp as auth_bp
+from app.routes.auth import _consume_reset_token, _send_reset_email, bp as auth_bp
 from app.routes.vulnerabilities import bp as vulnerabilities_bp
 from app.services.debt_calc import finding_debt, predict
 from app.services.gate import evaluate_policies, gather_facts
@@ -40,12 +40,136 @@ class ConfigTests(unittest.TestCase):
 
 
 class AuthRouteTests(unittest.TestCase):
-    def test_forgot_password_reports_unavailable(self):
+    def test_forgot_password_requires_smtp_configuration(self):
         app = Flask(__name__)
+        app.config.update(
+            SMTP_HOST="",
+            SMTP_USERNAME="",
+            SMTP_PASSWORD="",
+            SMTP_FROM_EMAIL="",
+        )
         app.register_blueprint(auth_bp)
         response = app.test_client().post("/api/auth/forgot-password", json={"email": "dev@example.com"})
-        self.assertEqual(response.status_code, 501)
-        self.assertEqual(response.get_json()["error"], "Password reset is not available in this build.")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("SMTP settings", response.get_json()["error"])
+
+    def test_forgot_password_sends_a_token_link_without_revealing_account(self):
+        app = Flask(__name__)
+        app.config.update(
+            SMTP_HOST="smtp.example.com",
+            SMTP_PORT=587,
+            SMTP_USERNAME="sender@example.com",
+            SMTP_PASSWORD="app-password",
+            SMTP_FROM_EMAIL="sender@example.com",
+            SMTP_USE_TLS=True,
+            SMTP_USE_SSL=False,
+            FRONTEND_URL="http://localhost:5173",
+        )
+        app.register_blueprint(auth_bp)
+        with patch("app.routes.auth.query", return_value={"id": 7, "email": "dev@example.com"}), \
+             patch("app.routes.auth.execute", return_value=42), \
+             patch("app.routes.auth._send_reset_email") as send_email:
+            response = app.test_client().post("/api/auth/forgot-password", json={"email": "DEV@example.com"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("If an active account exists", response.get_json()["message"])
+        send_email.assert_called_once()
+        self.assertEqual(send_email.call_args.args[0], "dev@example.com")
+        self.assertIn("/reset-password#token=", send_email.call_args.args[1])
+        self.assertNotIn("token", response.get_data(as_text=True))
+
+    def test_unknown_account_gets_same_reset_response_without_sending_email(self):
+        app = Flask(__name__)
+        app.config.update(
+            SMTP_HOST="smtp.example.com",
+            SMTP_PORT=587,
+            SMTP_USERNAME="sender@example.com",
+            SMTP_PASSWORD="app-password",
+            SMTP_FROM_EMAIL="sender@example.com",
+            SMTP_USE_TLS=True,
+            SMTP_USE_SSL=False,
+            FRONTEND_URL="http://localhost:5173",
+        )
+        app.register_blueprint(auth_bp)
+        with patch("app.routes.auth.query", return_value=None), \
+             patch("app.routes.auth._send_reset_email") as send_email:
+            response = app.test_client().post("/api/auth/forgot-password", json={"email": "unknown@example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("If an active account exists", response.get_json()["message"])
+        send_email.assert_not_called()
+
+    def test_reset_password_requires_matching_valid_passwords(self):
+        app = Flask(__name__)
+        app.register_blueprint(auth_bp)
+        response = app.test_client().post("/api/auth/reset-password", json={
+            "token": "reset-token",
+            "password": "password123",
+            "confirm_password": "different123",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["fields"]["confirm_password"], "Passwords do not match")
+
+    def test_reset_password_updates_account_for_valid_token(self):
+        app = Flask(__name__)
+        app.register_blueprint(auth_bp)
+        with patch("app.routes.auth._consume_reset_token", return_value=True) as consume, \
+             patch("app.routes.auth.hash_password", return_value="hashed-password"):
+            response = app.test_client().post("/api/auth/reset-password", json={
+                "token": "reset-token",
+                "password": "newpass123",
+                "confirm_password": "newpass123",
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["message"], "Password changed. You can now log in.")
+        consume.assert_called_once()
+
+    def test_reset_email_uses_tls_and_contains_the_reset_link(self):
+        app = Flask(__name__)
+        app.config.update(
+            SMTP_HOST="smtp.example.com",
+            SMTP_PORT=587,
+            SMTP_USERNAME="sender@example.com",
+            SMTP_PASSWORD="app-password",
+            SMTP_FROM_EMAIL="sender@example.com",
+            SMTP_USE_TLS=True,
+            SMTP_USE_SSL=False,
+        )
+        smtp = MagicMock()
+        smtp.__enter__.return_value = smtp
+        with app.app_context(), patch("app.routes.auth.smtplib.SMTP", return_value=smtp) as smtp_factory:
+            _send_reset_email("dev@example.com", "http://localhost:5173/reset-password#token=sample")
+        smtp_factory.assert_called_once_with("smtp.example.com", 587, timeout=15)
+        smtp.starttls.assert_called_once()
+        smtp.login.assert_called_once_with("sender@example.com", "app-password")
+        message = smtp.send_message.call_args.args[0]
+        self.assertEqual(message["To"], "dev@example.com")
+        self.assertIn("reset-password#token=sample", message.get_content())
+
+    def test_reset_token_consumption_is_transactional_and_one_time(self):
+        conn = MagicMock()
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchone.return_value = {"user_id": 7}
+        cursor.rowcount = 1
+        conn.cursor.return_value = cursor
+        with patch("app.routes.auth.get_conn", return_value=conn):
+            self.assertTrue(_consume_reset_token("token-hash", "password-hash"))
+        conn.begin.assert_called_once()
+        conn.commit.assert_called_once()
+        conn.rollback.assert_not_called()
+        self.assertEqual(cursor.execute.call_count, 3)
+
+    def test_invalid_reset_token_rolls_back_without_changing_password(self):
+        conn = MagicMock()
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchone.return_value = None
+        conn.cursor.return_value = cursor
+        with patch("app.routes.auth.get_conn", return_value=conn):
+            self.assertFalse(_consume_reset_token("expired-token-hash", "password-hash"))
+        conn.rollback.assert_called_once()
+        conn.commit.assert_not_called()
+        self.assertEqual(cursor.execute.call_count, 1)
 
     def test_paid_explanation_endpoint_is_removed(self):
         app = Flask(__name__)
