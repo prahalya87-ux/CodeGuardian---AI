@@ -28,8 +28,8 @@ def create_app():
     app.json.default = _json_default
     CORS(app, origins=app.config["CORS_ORIGINS"])
 
-    from .routes import auth, dashboard, notifications, projects, scans, vulnerabilities, debt, members, tasks, verifications, gate, analytics, settings
-    for module in (auth, projects, dashboard, notifications, scans, vulnerabilities, debt, members, tasks, verifications, gate, analytics, settings):
+    from .routes import auth, dashboard, notifications, projects, scans, vulnerabilities, debt, members, tasks, verifications, gate, analytics, settings, github
+    for module in (auth, projects, dashboard, notifications, scans, vulnerabilities, debt, members, tasks, verifications, gate, analytics, settings, github):
         app.register_blueprint(module.bp)
 
     try:  # mark scans orphaned by a restart as failed

@@ -11,7 +11,8 @@ def scan_findings_debt(scan_id):
     """Per-finding debt for the findings observed in one scan, aged as of the scan's finish time."""
     scan = query("SELECT project_id, finished_at, created_at FROM scans WHERE id=%s", (scan_id,), one=True)
     ref = scan["finished_at"] or scan["created_at"] or datetime.now()
-    rows = query("""SELECT v.id, v.title, v.severity, v.tool, v.file_path, v.line_number, v.status, v.detected_at, v.recurrence_count
+    rows = query("""SELECT v.id, v.title, v.severity, v.tool, v.file_path, v.line_number, v.status, v.detected_at,
+                           v.recurrence_count, v.scanner_description
                     FROM scan_findings sf JOIN vulnerabilities v ON v.id = sf.vulnerability_id WHERE sf.scan_id=%s""", (scan_id,))
     for r in rows:
         r["age_days"] = max(0, (ref - r["detected_at"]).days)

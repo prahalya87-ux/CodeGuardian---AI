@@ -75,6 +75,7 @@ Optional settings:
 - `MAX_UPLOAD_MB`: defaults to `300`
 - `MAX_ZIP_UNCOMPRESSED_MB`: defaults to `300`
 - `MAX_ZIP_FILES`: defaults to `20000`
+- `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`, and `GITHUB_WEBHOOK_SECRET`: required for the GitHub App integration below
 - `FRONTEND_URL`: public frontend address used in password reset links
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`,
   `SMTP_USE_TLS`, and `SMTP_USE_SSL`: settings for sending password reset emails
@@ -163,6 +164,43 @@ npm run dev
 
 Repository scans require a public `https://github.com/owner/repository` URL.
 
+## GitHub App: scan pushes and pull requests
+
+The GitHub App integration scans each push and opened, reopened, ready-for-review, or synchronized pull request
+for a repository linked to a CodeGuardian project. For pull requests, findings on added diff lines become inline
+review comments and include the finding's security-debt points. Each revision also gets a
+**CodeGuardian Production Gate** check: PASS is successful, WARNING is neutral, and BLOCKED or a failed scan
+fails the check. Configure the repository's ruleset or branch protection to require that check to keep blocked
+changes from merging. Warnings are visible but do not block a merge.
+
+1. Register a GitHub App in GitHub **Developer settings**. Set its webhook URL to
+   `https://<your-backend-host>/api/github/webhook`, generate a webhook secret, and subscribe to **Push** and
+   **Pull request** events.
+2. Grant these minimum repository permissions:
+   - **Contents: Read-only** (download source archives)
+   - **Checks: Read and write** (publish the Production Gate check)
+   - **Pull requests: Read and write** (read changed files and publish inline review comments)
+   - **Metadata: Read-only** (GitHub's required repository metadata permission)
+3. Generate and securely store the App's private key. Set the App ID, private-key path, and webhook secret in
+   `backend/.env`, then restart the backend:
+
+   ```dotenv
+   GITHUB_APP_ID=123456
+   GITHUB_APP_PRIVATE_KEY_PATH=C:\secure\github-app-private-key.pem
+   GITHUB_WEBHOOK_SECRET=your-generated-webhook-secret
+   ```
+
+   Keep the private key and webhook secret out of source control. The backend creates short-lived installation
+   tokens; it does not persist them.
+4. Install the App on the GitHub account or organization and grant it access to the repositories to scan. In
+   CodeGuardian, create or edit a project and set its repository URL to the matching
+   `https://github.com/owner/repository`.
+
+The webhook endpoint validates GitHub's SHA-256 signature and ignores repositories not linked to exactly one
+CodeGuardian project. Repository archives are subject to the same configured size and file-count limits as
+uploads. GitHub allows at most 50 inline comments per review; the check summary reports when that limit omits
+additional comments. Pushes publish checks; inline review comments are available for pull-request events.
+
 ## Folder and upload limits
 The default ZIP and folder limits are:
 - Upload size: 300 MB
@@ -208,6 +246,8 @@ claim a link was sent.
 - `GET /api/scans/<id>` — scan details, tool status, and findings
 
 All project and scan routes require authentication and project membership.
+`POST /api/github/webhook` is the unauthenticated GitHub App webhook endpoint; it requires a valid GitHub
+signature and configured App credentials.
 
 ## Troubleshooting
 - **Cannot reach the server**: confirm Flask is running on port 5000 and Vite on port 5173.
