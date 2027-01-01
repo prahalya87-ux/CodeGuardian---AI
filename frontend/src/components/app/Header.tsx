@@ -79,12 +79,18 @@ function Notifications() {
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
+  const [error, setError] = useState('')
   const ref = useOutside(useCallback(() => setOpen(false), []))
 
-  const load = useCallback(() => {
-    api<{ notifications: Notification[]; unread: number }>('/api/notifications')
-      .then((r) => { setItems(r.notifications); setUnread(r.unread) })
-      .catch(() => {})
+  const load = useCallback(async () => {
+    try {
+      const r = await api<{ notifications: Notification[]; unread: number }>('/api/notifications')
+      setItems(r.notifications)
+      setUnread(r.unread)
+      setError('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load notifications')
+    }
   }, [])
 
   useEffect(() => {
@@ -94,8 +100,12 @@ function Notifications() {
   }, [load])
 
   async function readAll() {
-    await api('/api/notifications/read-all', { method: 'POST' })
-    load()
+    try {
+      await api('/api/notifications/read-all', { method: 'POST' })
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not mark notifications as read')
+    }
   }
 
   return (
@@ -110,6 +120,7 @@ function Notifications() {
             <span className="text-sm font-medium">Notifications</span>
             {unread > 0 && <button onClick={readAll} className="text-xs text-violet-soft hover:underline">Mark all read</button>}
           </div>
+          {error && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-crit">{error}</div>}
           <div className="max-h-80 overflow-y-auto">
             {items.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-mute">No notifications yet. You'll be alerted when scans finish or critical issues are found.</div>

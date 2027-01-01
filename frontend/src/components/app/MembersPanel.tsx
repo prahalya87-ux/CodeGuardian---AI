@@ -12,7 +12,9 @@ export default function MembersPanel({ project }: { project: Project }) {
   const owner = project.my_role === 'owner'
 
   const load = useCallback(() => {
-    api<{ members: Member[] }>(`/api/projects/${project.id}/members`).then((r) => setMembers(r.members)).catch(() => {})
+    api<{ members: Member[] }>(`/api/projects/${project.id}/members`)
+      .then((r) => { setMembers(r.members); setError('') })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load project members'))
   }, [project.id])
   useEffect(() => { load() }, [load])
 
@@ -22,7 +24,7 @@ export default function MembersPanel({ project }: { project: Project }) {
     setBusy(true)
     try {
       const r = await api<{ members: Member[] }>(`/api/projects/${project.id}/members`, { method: 'POST', body: JSON.stringify({ email, role }) })
-      setMembers(r.members); setEmail('')
+      setMembers(r.members); setEmail(''); setError('')
     } catch (err) { setError(err instanceof ApiError ? (err.fields?.email || err.message) : 'Could not add member') }
     finally { setBusy(false) }
   }
@@ -30,13 +32,14 @@ export default function MembersPanel({ project }: { project: Project }) {
   async function remove(uid: number) {
     try {
       const r = await api<{ members: Member[] }>(`/api/projects/${project.id}/members/${uid}`, { method: 'DELETE' })
-      setMembers(r.members)
+      setMembers(r.members); setError('')
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not remove member') }
   }
 
   return (
     <div className="card mb-6">
       <div className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Team</div>
+      {error && <div role="alert" className="px-5 pt-3 text-xs text-crit">{error}</div>}
       <div className="divide-y divide-line/60">
         {members.map((m) => (
           <div key={m.user_id} className="flex items-center gap-3 px-5 py-2.5">
@@ -54,7 +57,6 @@ export default function MembersPanel({ project }: { project: Project }) {
             <select className="input w-auto py-2" value={role} onChange={(e) => setRole(e.target.value as 'developer' | 'viewer')}><option value="developer">Developer</option><option value="viewer">Viewer</option></select>
             <button className="btn-primary py-2" disabled={busy}>{busy ? <Loader2 size={15} className="animate-spin" /> : <UserPlus size={15} />} Add</button>
           </div>
-          {error && <p className="mt-2 text-xs text-crit">{error}</p>}
         </form>
       )}
     </div>

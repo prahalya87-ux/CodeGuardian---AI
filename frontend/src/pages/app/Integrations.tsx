@@ -49,30 +49,56 @@ export default function Integrations() {
   const [fresh, setFresh] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [scannerError, setScannerError] = useState('')
   const [copied, setCopied] = useState('')
   const owner = project?.my_role === 'owner'
 
-  useEffect(() => { api<Scanners>('/api/settings/scanners').then(setSc).catch(() => {}) }, [])
-  const loadTokens = useCallback(() => {
+  useEffect(() => {
+    api<Scanners>('/api/settings/scanners').then((result) => { setSc(result); setScannerError('') })
+      .catch((e) => setScannerError(e instanceof ApiError ? e.message : 'Could not load scanner status'))
+  }, [])
+  const loadTokens = useCallback(async () => {
     if (!pid || !owner) { setTokens([]); return }
-    api<{ tokens: Token[] }>(`/api/projects/${pid}/tokens`).then((r) => setTokens(r.tokens)).catch(() => {})
+    try {
+      const result = await api<{ tokens: Token[] }>(`/api/projects/${pid}/tokens`)
+      setTokens(result.tokens)
+      setError('')
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not load project tokens')
+    }
   }, [pid, owner])
   useEffect(() => { setFresh(''); loadTokens() }, [loadTokens])
 
   async function create(e: FormEvent) {
     e.preventDefault(); setError(''); setBusy(true)
-    try { const r = await api<{ token: string }>(`/api/projects/${pid}/tokens`, { method: 'POST', body: JSON.stringify({ name }) }); setFresh(r.token); setName(''); loadTokens() }
+    try {
+      const r = await api<{ token: string }>(`/api/projects/${pid}/tokens`, { method: 'POST', body: JSON.stringify({ name }) })
+      setFresh(r.token); setName('')
+      await loadTokens()
+    }
     catch (err) { setError(err instanceof ApiError ? (err.fields?.name || err.message) : 'Could not create the token') } finally { setBusy(false) }
   }
-  async function revoke(id: number) { await api(`/api/projects/${pid}/tokens/${id}`, { method: 'DELETE' }); loadTokens() }
-  const copy = async (text: string, key: string) => { try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1500) } catch { /* clipboard unavailable */ } }
+  async function revoke(id: number) {
+    setError('')
+    try {
+      await api(`/api/projects/${pid}/tokens/${id}`, { method: 'DELETE' })
+      await loadTokens()
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not revoke the token')
+    }
+  }
+  const copy = async (text: string, key: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1500) }
+    catch { setError('Clipboard access is unavailable. Select and copy the text instead.') }
+  }
 
   return (
     <div className="space-y-6">
       <div><h1 className="font-display text-2xl font-semibold">Integrations</h1><p className="mt-1 text-sm text-mute">Scanners, GitHub and CI/CD, with their real status.</p></div>
 
       <section className="card overflow-hidden"><h2 className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Security scanners</h2>
-        {!sc ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (
+        {scannerError ? <div role="alert" className="p-5 text-sm text-crit">{scannerError}</div>
+        : !sc ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (
           <>{sc.tools.map((t) => (
             <div key={t.name} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line/60 px-5 py-3 last:border-0">
               <div className="w-36"><div className="font-mono text-sm">{toolLabel(t.name)}</div><div className="text-xs text-mute">{t.purpose}</div></div>

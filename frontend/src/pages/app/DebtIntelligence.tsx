@@ -29,13 +29,18 @@ export default function DebtIntelligence() {
   const [data, setData] = useState<DebtData | null>(null)
   const [error, setError] = useState('')
   const [portfolio, setPortfolio] = useState<PortfolioRow[]>([])
+  const [portfolioError, setPortfolioError] = useState('')
 
   useEffect(() => {
     if (!pid) return
     setData(null); setError('')
     api<DebtData>(`/api/projects/${pid}/debt`).then(setData).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load security debt'))
   }, [pid])
-  useEffect(() => { api<{ projects: PortfolioRow[] }>('/api/debt/portfolio').then((r) => setPortfolio(r.projects)).catch(() => {}) }, [])
+  useEffect(() => {
+    api<{ projects: PortfolioRow[] }>('/api/debt/portfolio')
+      .then((r) => { setPortfolio(r.projects); setPortfolioError('') })
+      .catch((e) => setPortfolioError(e instanceof ApiError ? e.message : 'Could not load the project portfolio'))
+  }, [])
 
   const chart = useMemo(() => {
     if (!data?.history.length) return []
@@ -69,6 +74,7 @@ export default function DebtIntelligence() {
       </div>
 
       {project?.is_demo ? <div className="mb-4 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-4 py-2.5 text-sm text-warn"><Info size={15} /> Demo data: synthetic history for presentation, not produced by real scans.</div> : null}
+      {portfolioError && <div role="alert" className="mb-4 rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{portfolioError}</div>}
       {error && <div className="card"><EmptyState icon={AlertTriangle} title="Could not load debt data" text={error} /></div>}
       {!data && !error && <div className="space-y-4"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-80" /></div>}
 

@@ -26,10 +26,14 @@ export default function Overview() {
   const { user } = useAuth()
   const { projects, loading, selectedId } = useProjects()
   const [d, setD] = useState<DashboardSummary | null>(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     setD(null)
-    api<DashboardSummary>(`/api/dashboard/summary${selectedId ? `?project_id=${selectedId}` : ''}`).then(setD).catch(() => {})
+    setError('')
+    api<DashboardSummary>(`/api/dashboard/summary${selectedId ? `?project_id=${selectedId}` : ''}`)
+      .then(setD)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load dashboard data'))
   }, [selectedId, projects.length])
 
   const current = projects.find((p) => p.id === selectedId)
@@ -56,6 +60,7 @@ export default function Overview() {
         <h1 className="font-display text-2xl font-semibold">Welcome back, {first}</h1>
         <p className="mt-1 text-sm text-mute">{current ? `Showing ${current.name}` : 'Showing all your projects'}</p>
       </div>
+      {error && <div role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{error}</div>}
 
       {d?.deteriorating.length ? (
         <div className="flex items-start gap-3 rounded-xl border border-crit/30 bg-crit/10 p-4 text-sm text-crit">

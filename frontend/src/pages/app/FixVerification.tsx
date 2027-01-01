@@ -96,7 +96,7 @@ function RunDetail({ id }: { id: number }) {
 export default function FixVerification() {
   const { selectedId, projects } = useProjects()
   const [params, setParams] = useSearchParams()
-  const [tasks, setTasks] = useState<Task[]>([])
+  const [tasks, setTasks] = useState<Task[] | null>(null)
   const [runs, setRuns] = useState<VerificationRun[] | null>(null)
   const [taskId, setTaskId] = useState(params.get('task') ?? '')
   const [source, setSource] = useState<'zip' | 'github'>('zip')
@@ -105,18 +105,29 @@ export default function FixVerification() {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const selectedRun = params.get('run') ? Number(params.get('run')) : null
 
   const load = useCallback(() => {
     const q = selectedId ? `?project_id=${selectedId}` : ''
-    api<{ tasks: Task[] }>(`/api/tasks${q}`).then((r) => setTasks(r.tasks.filter((t) => t.board_status === 'in_progress' || t.board_status === 'review'))).catch(() => {})
-    api<{ verifications: VerificationRun[] }>(`/api/verifications${q}`).then((r) => setRuns(r.verifications)).catch(() => setRuns([]))
+    setLoadError('')
+    Promise.all([
+      api<{ tasks: Task[] }>(`/api/tasks${q}`),
+      api<{ verifications: VerificationRun[] }>(`/api/verifications${q}`),
+    ]).then(([taskResponse, verificationResponse]) => {
+      setTasks(taskResponse.tasks.filter((t) => t.board_status === 'in_progress' || t.board_status === 'review'))
+      setRuns(verificationResponse.verifications)
+    }).catch((e) => {
+      setTasks(null)
+      setRuns(null)
+      setLoadError(e instanceof ApiError ? e.message : 'Could not load fix verification data')
+    })
   }, [selectedId])
   useEffect(() => { load() }, [load])
   useEffect(() => { if (runs?.some((r) => r.result === 'pending')) { const t = setInterval(load, 3000); return () => clearInterval(t) } }, [runs, load])
 
-  const task = tasks.find((t) => String(t.id) === taskId)
+  const task = tasks?.find((t) => String(t.id) === taskId)
   const project = projects.find((p) => p.id === task?.project_id)
 
   async function submit(e: FormEvent) {
@@ -126,7 +137,7 @@ export default function FixVerification() {
     form.append('source', source); form.append('note', note)
     if (source === 'zip') {
       if (!file) return setError('Choose the updated project as a .zip file.')
-      if (file.size > 50 * 1024 * 1024) return setError('The archive is larger than the 50 MB limit.')
+      if (file.size > 300 * 1024 * 1024) return setError('The archive is larger than the 300 MB upload limit.')
       form.append('file', file)
     } else {
       if (commit && !/^[0-9a-fA-F]{40}$/.test(commit)) return setError('Enter the full 40-character commit SHA, or leave it empty for the latest default branch.')
@@ -151,7 +162,9 @@ export default function FixVerification() {
       <form onSubmit={submit} className="card p-5">
         <h2 className="mb-4 font-display text-base font-medium">Submit a fix</h2>
         {error && <div className="mb-4 flex items-start gap-2 rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit"><AlertTriangle size={15} className="mt-0.5 shrink-0" />{error}</div>}
-        {tasks.length === 0 ? <p className="text-sm text-mute">No tasks are In Progress or in Review. Create a task from a vulnerability and move it to In Progress first. <Link to="/app/tasks" className="text-violet-soft hover:underline">Open the board</Link></p> : (
+        {loadError && <div role="alert" className="mb-4 text-sm text-crit">{loadError}</div>}
+        {tasks === null ? <Skeleton className="h-20" />
+        : tasks.length === 0 ? <p className="text-sm text-mute">No tasks are In Progress or in Review. Create a task from a vulnerability and move it to In Progress first. <Link to="/app/tasks" className="text-violet-soft hover:underline">Open the board</Link></p> : (
           <div className="space-y-4">
             <div><label className="mb-1.5 block text-sm text-mute" htmlFor="vt">Task</label>
               <select id="vt" className="input" value={taskId} onChange={(e) => setTaskId(e.target.value)}><option value="">Select the task you fixed…</option>
@@ -179,7 +192,8 @@ export default function FixVerification() {
 
       <div className="card overflow-hidden">
         <h2 className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Verification history</h2>
-        {runs === null ? <div className="space-y-2 p-5">{[0, 1].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+        {runs === null && loadError ? <div role="alert" className="p-5 text-sm text-crit">{loadError}</div>
+        : runs === null ? <div className="space-y-2 p-5">{[0, 1].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         : runs.length === 0 ? <EmptyState icon={CheckCheck} title="No verifications yet" text="Submitted fixes and their re-scan results are listed here." /> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><tbody>
             {runs.map((r) => (

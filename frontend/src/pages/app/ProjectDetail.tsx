@@ -29,9 +29,15 @@ export default function ProjectDetail() {
   }, [id])
 
   // refresh counts / score after a scan finishes
-  const reload = useCallback(() => {
-    api<{ project: Project }>(`/api/projects/${id}`).then((r) => setProject(r.project)).catch(() => {})
-    refresh()
+  const reload = useCallback(async () => {
+    try {
+      const r = await api<{ project: Project }>(`/api/projects/${id}`)
+      setProject(r.project)
+      setError('')
+      await refresh()
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not refresh the project')
+    }
   }, [id, refresh])
 
   if (error) {

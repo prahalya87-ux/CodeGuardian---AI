@@ -36,15 +36,24 @@ export default function Gate() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     if (!pid) return
-    api<GateState>(`/api/projects/${pid}/gate`).then((r) => { setSt(r); setError('') }).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load the gate'))
+    try {
+      const state = await api<GateState>(`/api/projects/${pid}/gate`)
+      setSt(state)
+      setError('')
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not load the gate')
+    }
   }, [pid])
-  useEffect(() => { setSt(null); load() }, [load])
+  useEffect(() => { setSt(null); void load() }, [load])
 
   async function record() {
     setBusy(true)
-    try { await api(`/api/projects/${pid}/gate/evaluate`, { method: 'POST' }); load() }
+    try {
+      await api(`/api/projects/${pid}/gate/evaluate`, { method: 'POST' })
+      await load()
+    }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Evaluation failed') } finally { setBusy(false) }
   }
 
@@ -68,7 +77,7 @@ export default function Gate() {
         <>
           <div className={`card flex flex-wrap items-center justify-between gap-5 border p-6 ${L.ring}`}>
             <div className="flex items-center gap-5"><L.Icon size={44} className={L.cls} />
-              <div><div className={`font-display text-4xl font-semibold tracking-tight ${L.cls}`}>{cur.result}</div><div className="mt-1 text-sm text-mute">{L.text}{cur.scan_id ? ` · based on scan #${cur.scan_id}` : ''}</div></div></div>
+              <div><div className={`font-display text-4xl font-semibold tracking-tight ${L.cls}`}>{cur.result}</div><div className="mt-1 text-sm text-mute">{L.text}{cur.scan_id !== null ? ` · based on scan #${cur.scan_id}` : ' · no completed scan yet'}</div></div></div>
             <div className="text-right"><div className="text-sm">{issues.length === 0 ? 'No policy violations' : `${issues.filter((c) => c.status === 'block').length} blocking · ${issues.filter((c) => c.status === 'warn').length} warning`}</div>
               <button className="btn-primary mt-3" onClick={record} disabled={busy}>{busy ? <Loader2 size={15} className="animate-spin" /> : <PlayCircle size={15} />} Evaluate &amp; record</button></div>
           </div>

@@ -17,6 +17,7 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
   const [scans, setScans] = useState<Scan[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [historyError, setHistoryError] = useState('')
   const [drag, setDrag] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
@@ -27,10 +28,13 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
     try {
       const r = await api<{ scans: Scan[] }>(`/api/projects/${project.id}/scans`)
       setScans(r.scans)
+      setHistoryError('')
       const running = r.scans.some(active)
       if (wasActive.current && !running) onFinished()
       wasActive.current = running
-    } catch { /* keep the previous list on transient errors */ }
+    } catch (e) {
+      setHistoryError(e instanceof ApiError ? e.message : 'Could not load scan history')
+    }
   }, [project.id, onFinished])
 
   useEffect(() => { load() }, [load])
@@ -161,7 +165,8 @@ export default function ScanPanel({ project, onFinished }: { project: Project; o
 
       <div className="card overflow-hidden">
         <div className="border-b border-line px-5 py-3.5 font-display text-base font-medium">Scan history</div>
-        {scans === null ? (
+        {historyError ? <div role="alert" className="p-5 text-sm text-crit">{historyError}</div>
+        : scans === null ? (
           <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         ) : scans.length === 0 ? (
           <EmptyState icon={History} title="No scans yet" text="Upload a ZIP or scan the linked GitHub repository. Results are recorded here so scores can be compared over time." />

@@ -66,7 +66,8 @@ def summary():
             (SELECT u.full_name FROM remediation_tasks t JOIN users u ON u.id = t.assignee_id
              WHERE t.vulnerability_id = v.id ORDER BY t.id DESC LIMIT 1) AS assignee
         FROM vulnerabilities v JOIN projects p ON p.id = v.project_id
-        WHERE v.project_id IN ({marks}) ORDER BY v.detected_at DESC, v.id DESC LIMIT 8""", P)
+        WHERE v.project_id IN ({marks}) AND v.status <> 'verified_fixed'
+        ORDER BY v.detected_at DESC, v.id DESC LIMIT 8""", P)
 
     t = query(f"""SELECT SUM(board_status='verified') completed, SUM(board_status<>'verified') pending,
                          SUM(board_status<>'verified' AND due_date < %s) overdue, COUNT(*) total

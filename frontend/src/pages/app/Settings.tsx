@@ -26,9 +26,19 @@ export default function Settings() {
   const [busy, setBusy] = useState('')
   const [prefs, setPrefs] = useState<{ key: string; label: string; description: string; enabled: boolean }[] | null>(null)
   const [gate, setGate] = useState<GateState | null>(null)
+  const [prefsError, setPrefsError] = useState('')
+  const [gateError, setGateError] = useState('')
 
-  useEffect(() => { api<{ preferences: typeof prefs }>('/api/settings/notifications').then((r) => setPrefs(r.preferences)).catch(() => setPrefs([])) }, [])
-  const loadGate = () => { if (pid) api<GateState>(`/api/projects/${pid}/gate`).then(setGate).catch(() => setGate(null)) }
+  useEffect(() => {
+    api<{ preferences: typeof prefs }>('/api/settings/notifications')
+      .then((r) => { setPrefs(r.preferences); setPrefsError('') })
+      .catch((e) => setPrefsError(e instanceof ApiError ? e.message : 'Could not load notification preferences'))
+  }, [])
+  const loadGate = () => {
+    if (pid) api<GateState>(`/api/projects/${pid}/gate`)
+      .then((r) => { setGate(r); setGateError('') })
+      .catch((e) => setGateError(e instanceof ApiError ? e.message : 'Could not load security policies'))
+  }
   useEffect(() => { setGate(null); loadGate() }, [pid])  // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveProfile(e: FormEvent) {
@@ -44,7 +54,10 @@ export default function Settings() {
   async function toggle(key: string, enabled: boolean) {
     setPrefs((p) => p!.map((x) => (x.key === key ? { ...x, enabled } : x)))
     try { await api('/api/settings/notifications', { method: 'PUT', body: JSON.stringify({ [key]: enabled }) }) }
-    catch { setPrefs((p) => p!.map((x) => (x.key === key ? { ...x, enabled: !enabled } : x))) }
+    catch (e) {
+      setPrefs((p) => p?.map((x) => (x.key === key ? { ...x, enabled: !enabled } : x)) ?? null)
+      setPrefsError(e instanceof ApiError ? e.message : 'Could not save notification preference')
+    }
   }
 
   return (
@@ -62,7 +75,8 @@ export default function Settings() {
           <button className="btn-primary" disabled={busy === 'w' || !cur || !next}>{busy === 'w' && <Loader2 size={15} className="animate-spin" />} Change</button><Msg m={pwm} /></form></Section>
 
       <Section title="Notification preferences" desc="Choose which alerts appear in your notification centre.">
-        {!prefs ? <Skeleton className="h-40" /> : <div className="divide-y divide-line/60">{prefs.map((p) => (
+        {prefsError ? <div role="alert" className="text-sm text-crit">{prefsError}</div>
+        : !prefs ? <Skeleton className="h-40" /> : <div className="divide-y divide-line/60">{prefs.map((p) => (
           <div key={p.key} className="flex items-center gap-4 py-3"><button role="switch" aria-checked={p.enabled} aria-label={p.label} onClick={() => toggle(p.key, !p.enabled)}
             className={`relative h-6 w-11 shrink-0 rounded-full transition ${p.enabled ? 'bg-violet' : 'bg-slate-600'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${p.enabled ? 'left-[22px]' : 'left-0.5'}`} /></button>
             <div><div className="text-sm">{p.label}</div><div className="text-xs text-mute">{p.description}</div></div></div>))}</div>}</Section>
@@ -74,7 +88,8 @@ export default function Settings() {
 
       <Section title="Security policies" desc="The rules the production gate enforces for a project.">
         <div className="mb-3"><ProjectSelect projects={projects} value={pid} onChange={setPid} /></div>
-        {!gate ? <Skeleton className="h-48" /> : <PolicyEditor projectId={pid!} policies={gate.policies} canEdit={gate.can_edit} onSaved={loadGate} />}
+        {gateError ? <div role="alert" className="text-sm text-crit">{gateError}</div>
+        : !gate ? <Skeleton className="h-48" /> : <PolicyEditor projectId={pid!} policies={gate.policies} canEdit={gate.can_edit} onSaved={loadGate} />}
         <Link to="/app/gate" className="mt-3 inline-block text-xs text-violet-soft hover:underline">Open the security gate →</Link></Section>
 
       <Section title="Projects, GitHub and API" desc="Project details and repository links are edited on each project page. Scanner status, GitHub and CI tokens live under Integrations.">

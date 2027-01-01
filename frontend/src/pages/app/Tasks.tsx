@@ -24,6 +24,7 @@ export default function Tasks() {
   const [params, setParams] = useSearchParams()
   const openId = params.get('task') ? Number(params.get('task')) : null
   const [tasks, setTasks] = useState<Task[] | null>(null)
+  const [loadError, setLoadError] = useState('')
   const [assignee, setAssignee] = useState('')
   const [severity, setSeverity] = useState('')
   const [dragId, setDragId] = useState<number | null>(null)
@@ -35,9 +36,11 @@ export default function Tasks() {
     if (selectedId) p.set('project_id', String(selectedId))
     if (assignee === 'me') p.set('assignee', 'me'); else if (assignee) p.set('assignee_id', assignee)
     if (severity) p.set('severity', severity)
-    api<{ tasks: Task[] }>(`/api/tasks?${p}`).then((r) => setTasks(r.tasks)).catch(() => setTasks([]))
+    api<{ tasks: Task[] }>(`/api/tasks?${p}`)
+      .then((r) => { setTasks(r.tasks); setLoadError('') })
+      .catch((e) => { setTasks(null); setLoadError(e instanceof ApiError ? e.message : 'Could not load remediation tasks') })
   }, [selectedId, assignee, severity])
-  useEffect(() => { setTasks(null); load() }, [load])
+  useEffect(() => { setTasks(null); setLoadError(''); load() }, [load])
 
   const people = useMemo(() => {
     const m = new Map<number, string>()
@@ -91,7 +94,8 @@ export default function Tasks() {
           <span>{notice.text} {notice.tone === 'info' && <Link to="/app/verification" className="underline">Open Fix Verification</Link>}</span>
           <button onClick={() => setNotice(null)} aria-label="Dismiss"><X size={15} /></button></div>)}
 
-      {tasks === null ? <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-72" />)}</div>
+      {loadError ? <div role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{loadError}</div>
+      : tasks === null ? <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-72" />)}</div>
       : tasks.length === 0 && !assignee && !severity ? (
         <div className="card"><EmptyState icon={ClipboardList} title="No remediation tasks yet" text="Open a vulnerability and choose “Create remediation task” to assign it, set a deadline and track it to a verified fix."
           action={<Link to="/app/vulnerabilities" className="btn-primary">Browse vulnerabilities</Link>} /></div>

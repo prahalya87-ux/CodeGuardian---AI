@@ -16,12 +16,15 @@ export default function CreateTaskModal({ open, vuln, projectId, onClose, onCrea
   const [due, setDue] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [error, setError] = useState('')
+  const [membersError, setMembersError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setError(''); setAssignee(''); setDue(addDays(SLA[vuln.severity])); setPriority(PRIO[vuln.severity])
-    api<{ members: Member[] }>(`/api/projects/${projectId}/members`).then((r) => setMembers(r.members.filter((m) => m.role !== 'viewer'))).catch(() => {})
+    setError(''); setMembersError(''); setAssignee(''); setDue(addDays(SLA[vuln.severity])); setPriority(PRIO[vuln.severity])
+    api<{ members: Member[] }>(`/api/projects/${projectId}/members`)
+      .then((r) => setMembers(r.members.filter((m) => m.role !== 'viewer')))
+      .catch((e) => setMembersError(e instanceof ApiError ? e.message : 'Could not load project members'))
   }, [open, vuln, projectId])
 
   async function submit(e: FormEvent) {
@@ -40,6 +43,7 @@ export default function CreateTaskModal({ open, vuln, projectId, onClose, onCrea
         {error && <div className="rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{error}</div>}
         <div><label className="mb-1.5 block text-sm text-mute" htmlFor="ta">Assign to</label>
           <select id="ta" className="input" value={assignee} onChange={(e) => setAssignee(e.target.value)}><option value="">Unassigned</option>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></div>
+        {membersError && <p role="alert" className="text-sm text-crit">{membersError}</p>}
         <div className="grid grid-cols-2 gap-3">
           <div><label className="mb-1.5 block text-sm text-mute" htmlFor="td">Deadline</label><input id="td" type="date" className="input" value={due} onChange={(e) => setDue(e.target.value)} /></div>
           <div><label className="mb-1.5 block text-sm text-mute" htmlFor="tp">Priority</label>

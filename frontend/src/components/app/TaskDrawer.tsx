@@ -15,6 +15,7 @@ export default function TaskDrawer({ id, onClose, onChanged }: { id: number | nu
   const [vers, setVers] = useState<VerRow[]>([])
   const [members, setMembers] = useState<Member[]>([])
   const [error, setError] = useState('')
+  const [membersError, setMembersError] = useState('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
@@ -24,7 +25,10 @@ export default function TaskDrawer({ id, onClose, onChanged }: { id: number | nu
     try {
       const r = await api<{ task: Task; verifications: VerRow[] }>(`/api/tasks/${id}`)
       setTask(r.task); setVers(r.verifications)
-      api<{ members: Member[] }>(`/api/projects/${r.task.project_id}/members`).then((m) => setMembers(m.members.filter((x) => x.role !== 'viewer'))).catch(() => {})
+      setMembersError('')
+      api<{ members: Member[] }>(`/api/projects/${r.task.project_id}/members`)
+        .then((m) => setMembers(m.members.filter((x) => x.role !== 'viewer')))
+        .catch((e) => setMembersError(e instanceof ApiError ? e.message : 'Could not load project members'))
     } catch (e) { setError(e instanceof ApiError ? e.message : 'Could not load the task') }
   }, [id])
 
@@ -92,6 +96,7 @@ export default function TaskDrawer({ id, onClose, onChanged }: { id: number | nu
                     <div><label className={label}>Assignee</label>
                       <select className="input py-2 text-sm" disabled={locked} value={task.assignee_id ?? ''} onChange={(e) => patch({ assignee_id: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">Unassigned</option>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></div>
+                    {membersError && <p role="alert" className="col-span-2 text-xs text-crit">{membersError}</p>}
                     <div><label className={label}>Deadline {task.overdue && <span className="ml-1 text-crit">overdue</span>}</label>
                       <input type="date" className="input py-2 text-sm" disabled={locked} value={task.due_date?.slice(0, 10) ?? ''} onChange={(e) => patch({ due_date: e.target.value || null })} /></div>
                   </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ScanSearch } from 'lucide-react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { Scan } from '../../lib/types'
 import { useProjects } from '../../context/ProjectContext'
 import Skeleton from '../../components/ui/Skeleton'
@@ -11,10 +11,14 @@ import { ScanBadge } from './Projects'
 export default function Scans() {
   const { selectedId, projects } = useProjects()
   const [scans, setScans] = useState<Scan[] | null>(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     setScans(null)
-    const load = () => api<{ scans: Scan[] }>(`/api/scans${selectedId ? `?project_id=${selectedId}` : ''}`).then((r) => setScans(r.scans)).catch(() => setScans([]))
+    setError('')
+    const load = () => api<{ scans: Scan[] }>(`/api/scans${selectedId ? `?project_id=${selectedId}` : ''}`)
+      .then((r) => { setScans(r.scans); setError('') })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load scans'))
     load()
     const t = setInterval(load, 5000)
     return () => clearInterval(t)
@@ -28,7 +32,8 @@ export default function Scans() {
       <p className="mt-1 text-sm text-mute">{current ? `Scans for ${current.name}` : 'Scans across all your projects'}. Start a new scan from a project page.</p>
 
       <div className="card mt-6 overflow-hidden">
-        {scans === null ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
+        {error ? <div role="alert" className="p-5 text-sm text-crit">{error}</div>
+        : scans === null ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         : scans.length === 0 ? (
           <EmptyState icon={ScanSearch} title="No scans yet" text="Open a project and upload a ZIP (or scan its GitHub repository) to run your first scan."
             action={<Link to="/app/projects" className="btn-primary">Go to projects</Link>} />

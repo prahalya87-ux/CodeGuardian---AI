@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertTriangle, BarChart3, FlaskConical, FolderPlus, Trophy } from 'lucide-react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { SimFinding, SimInput } from '../../lib/types'
 import { useActiveProject } from '../../lib/useActiveProject'
 import { tooltipStyle } from '../../lib/chart'
@@ -27,6 +27,7 @@ function pick(findings: SimFinding[], sev: 'critical' | 'high', n: number, s: St
 export default function Simulator() {
   const { pid, setPid, projects, loading, project } = useActiveProject()
   const [data, setData] = useState<SimInput | null>(null)
+  const [error, setError] = useState('')
   const [crit, setCrit] = useState(0)
   const [high, setHigh] = useState(0)
   const [strategy, setStrategy] = useState<Strategy>('debt')
@@ -37,11 +38,12 @@ export default function Simulator() {
   useEffect(() => {
     if (!pid) return
     setData(null)
+    setError('')
     api<SimInput>(`/api/projects/${pid}/simulator`).then((d) => {
       setData(d)
       const f = d.findings ?? []
       setCrit(Math.min(f.filter((x) => x.severity === 'critical').length, 2)); setHigh(Math.min(f.filter((x) => x.severity === 'high').length, 2))
-    }).catch(() => setData({ has_data: false }))
+    }).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load simulator data'))
   }, [pid])
 
   const findings = data?.findings ?? []
@@ -89,7 +91,8 @@ export default function Simulator() {
         Simulation: projected values below are estimates from the sliders. Only “Current debt” is a measured value from your latest scan.</div>
       {project?.is_demo ? <div className="mb-5 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-4 py-2.5 text-sm text-warn"><AlertTriangle size={15} /> Demo data: synthetic findings.</div> : null}
 
-      {!data ? <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]"><Skeleton className="h-96" /><Skeleton className="h-96" /></div>
+      {error ? <div role="alert" className="rounded-lg border border-crit/30 bg-crit/10 p-3 text-sm text-crit">{error}</div>
+      : !data ? <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]"><Skeleton className="h-96" /><Skeleton className="h-96" /></div>
       : !data.has_data ? <div className="card"><EmptyState icon={BarChart3} title="No completed scans yet" text="Run a scan so the simulator has real findings to work with." action={<Link to={`/app/projects/${pid}`} className="btn-primary">Open project</Link>} /></div>
       : total === 0 ? <div className="card"><EmptyState icon={Trophy} title="Nothing to remediate" text="The latest scan has no unresolved findings." /></div> : (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
